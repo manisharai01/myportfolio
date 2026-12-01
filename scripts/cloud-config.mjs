@@ -4,6 +4,8 @@
  * scripts/stats.config.json and the repos on this PC:
  *   - every GitHub repo that holds commits of yours, for the job to clone
  *   - your git names/emails
+ *   - "skip": your excluded folders (`exclude` in stats.config.json) that are GitHub repos, so the
+ *     job leaves them out even when you push to them
  *   - "extra": totals for commits GitHub no longer has or never had (branches deleted there,
  *     unpushed work, repos that aren't on GitHub), so the site's numbers match this PC's.
  *     Hash prefix, date, merge or not, lines per language; nothing else. A commit that later
@@ -15,11 +17,15 @@
  *   .signal/STATS_CONFIG.json   paste its whole contents into the STATS_CONFIG secret
  *   .signal/cloud-repos.txt     which number is which repo (Actions logs only say "repo #7")
  *
- * Read-only: runs only `git remote`, `git ls-remote` and `git log` in your repos. Re-run it
- * when you start working in a new repo, and update the secret.
+ * Read-only: runs only `git remote`, `git ls-remote` and `git log` in your repos.
+ *
+ * New repos don't need a re-run: the job also reads repos you push to that the secret doesn't
+ * list (cloud-stats.mjs). Re-run it, and update the secret, when you change what counts: an
+ * `exclude` or `excludeFromLoc` entry, or to carry commits GitHub can't see (deleted branches,
+ * unpushed work) that you've made since.
  */
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { authorArgs, discoverRepos, isMine, locByLang, LOG_FORMAT, parseLog, refsFor } from './stats-lib.mjs'
@@ -118,9 +124,23 @@ if (unchecked) {
   process.exit(1)
 }
 
+// Excluded folders that are GitHub repos. Without this list the job would pick them up from your
+// pushes; with it (even empty) the job also knows this secret says exactly what to leave out.
+const skip = new Set()
+for (const { dir: top } of cfg.roots ?? []) {
+  for (const name of cfg.exclude ?? []) {
+    const p = join(top, name)
+    if (!existsSync(join(p, '.git'))) continue
+    for (const remote of (git(p, ['remote']) ?? '').split('\n').filter(Boolean)) {
+      const slug = slugOf(git(p, ['remote', 'get-url', remote]) ?? '')
+      if (slug && !listed.has(slug.toLowerCase())) skip.add(slug)
+    }
+  }
+}
+
 const dir = join(root, '.signal')
 mkdirSync(dir, { recursive: true })
-const secret = { repos: out, names: cfg.names, emails: cfg.emails, excludeFromLoc: cfg.excludeFromLoc ?? [], extra: { repos: extraRepos, commits: extra } }
+const secret = { repos: out, skip: [...skip], names: cfg.names, emails: cfg.emails, excludeFromLoc: cfg.excludeFromLoc ?? [], extra: { repos: extraRepos, commits: extra } }
 const json = JSON.stringify(secret)
 writeFileSync(join(dir, 'STATS_CONFIG.json'), json + '\n')
 writeFileSync(
@@ -129,6 +149,7 @@ writeFileSync(
 )
 
 console.log(`${out.length} GitHub repos to read · ${total.toLocaleString('en-IN')} commits of yours, ${extra.length} of them carried in the secret (not on GitHub)`)
+if (skip.size) console.log(`${skip.size} excluded repo(s) the job will leave out even when you push to them`)
 console.log(`Secret size: ${(json.length / 1024).toFixed(1)} KB of GitHub's 48 KB limit`)
 if (json.length > 48_000) console.log('Too big for one secret: remove repos you no longer want counted from scripts/stats.config.json.')
 // Also put it on the clipboard: selecting a 12,000-character line by hand is how pastes get cut off.

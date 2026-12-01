@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { fmtDay, useSignal } from '../lib/signal'
 import { Counter, Reveal, SectionHead } from './ui/Primitives.jsx'
@@ -11,9 +11,12 @@ const fmtDate = (d) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCF
 
 function Heatmap() {
   const signal = useSignal()
+  const hostRef = useRef(null)
   const wrapRef = useRef(null)
+  const tipRef = useRef(null)
   const inView = useInView(wrapRef, { once: true, margin: '0px 0px -15% 0px' })
   const [tip, setTip] = useState(null)
+  const open = tip !== null
   const start = Date.parse(signal.start + 'T00:00:00Z')
   const weeks = Math.ceil(signal.series.length / 7)
   const C = 12
@@ -40,48 +43,103 @@ function Heatmap() {
     if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = el.scrollWidth
   }, [weeks])
 
-  const onMove = (e) => {
+  // Hover with a mouse or pen, tap on touch. The tip lives outside the scrolling strip, so the
+  // strip's overflow can't clip it; positions are relative to the non-scrolling host.
+  const pointer = useRef(null) // where a mouse or pen last was (null after a tap)
+  const show = (e) => {
     const t = e.target
+    pointer.current = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }
     if (!(t instanceof SVGRectElement) || t.dataset.i == null) return setTip(null)
     const i = +t.dataset.i
     const r = t.getBoundingClientRect()
-    const host = wrapRef.current.getBoundingClientRect()
-    setTip({ x: r.left - host.left + r.width / 2 + wrapRef.current.scrollLeft, y: r.top - host.top, n: signal.series[i], d: fmtDate(new Date(start + i * DAY)) })
+    const host = hostRef.current.getBoundingClientRect()
+    setTip((p) =>
+      p?.i === i && p.room === r.top
+        ? p
+        : { i, x: r.left - host.left + r.width / 2, top: r.top - host.top, bottom: r.bottom - host.top, room: r.top, n: signal.series[i], d: fmtDate(new Date(start + i * DAY)) }
+    )
+  }
+  // After a scroll (the page's or the strip's), a mouse's tip moves to the square now under the
+  // pointer, or closes; a tapped tip just closes.
+  const recheck = () => {
+    const p = pointer.current
+    const el = p && document.elementFromPoint(p.x, p.y)
+    if (el && wrapRef.current?.contains(el)) show({ target: el, pointerType: 'mouse', clientX: p.x, clientY: p.y })
+    else setTip(null)
   }
 
+  // Place it before paint, once its size is known: centred on the square but kept inside the
+  // heatmap's edges (the first and last weeks used to lose half the label), and above the square
+  // unless that would tuck it under the fixed nav, then below.
+  useLayoutEffect(() => {
+    const el = tipRef.current
+    if (!tip || !el) return
+    const GAP = 10
+    const { width: w, height: h } = el.getBoundingClientRect() // fractional: offsetWidth rounds, and could poke 1px out
+    const maxLeft = hostRef.current.getBoundingClientRect().width - w
+    const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0
+    el.style.left = `${Math.max(0, Math.min(tip.x - w / 2, maxLeft))}px`
+    el.style.top = `${tip.room - h - GAP < nav + 8 ? tip.bottom + GAP : tip.top - h - GAP}px`
+  }, [tip])
+
+  // While a tip is up: recheck it on page scroll, close it on resize or on a tap elsewhere.
+  useEffect(() => {
+    if (!open) return
+    const hide = () => setTip(null)
+    const away = (e) => {
+      if (!wrapRef.current?.contains(e.target)) hide()
+    }
+    document.addEventListener('pointerdown', away)
+    window.addEventListener('scroll', recheck, { passive: true })
+    window.addEventListener('resize', hide)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      window.removeEventListener('scroll', recheck)
+      window.removeEventListener('resize', hide)
+    }
+  }, [open])
+
   return (
-    <div className="hm-wrap" ref={wrapRef} onMouseLeave={() => setTip(null)} data-lenis-prevent-horizontal>
-      <svg className={`heat ${inView ? 'is-in' : ''}`} viewBox={`-30 0 ${W + 30} ${H}`} style={{ minWidth: 980 }} onMouseMove={onMove} role="img" aria-label={`Commit heatmap: ${signal.commits} commits on ${signal.activeDays} active days since ${signal.first}`}>
-        {months.map((m) => (
-          <text key={m.w} x={m.w * (C + G)} y={10} className="heat__month">
-            {m.label}
-          </text>
-        ))}
-        {['Mon', 'Wed', 'Fri'].map((d, i) => (
-          <text key={d} x={-6} y={22 + (i * 2) * (C + G) + C - 2} className="heat__day" textAnchor="end">
-            {d}
-          </text>
-        ))}
-        {signal.series.map((c, i) => {
-          const w = Math.floor(i / 7)
-          const d = i % 7
-          return (
-            <rect
-              key={i}
-              data-i={i}
-              x={w * (C + G)}
-              y={18 + d * (C + G)}
-              width={C}
-              height={C}
-              rx={2.5}
-              className={`heat__c l${level(c)}`}
-              style={{ '--d': `${w * 9}ms` }}
-            />
-          )
-        })}
-      </svg>
+    <div className="heat__host" ref={hostRef}>
+      <div
+        className="hm-wrap"
+        ref={wrapRef}
+        onScroll={recheck}
+        onPointerLeave={(e) => e.pointerType !== 'touch' && setTip(null)}
+        data-lenis-prevent-horizontal
+      >
+        <svg className={`heat ${inView ? 'is-in' : ''}`} viewBox={`-30 0 ${W + 30} ${H}`} style={{ minWidth: 980 }} onPointerMove={show} onPointerDown={show} role="img" aria-label={`Commit heatmap: ${signal.commits} commits on ${signal.activeDays} active days since ${signal.first}`}>
+          {months.map((m) => (
+            <text key={m.w} x={m.w * (C + G)} y={10} className="heat__month">
+              {m.label}
+            </text>
+          ))}
+          {['Mon', 'Wed', 'Fri'].map((d, i) => (
+            <text key={d} x={-6} y={22 + (i * 2) * (C + G) + C - 2} className="heat__day" textAnchor="end">
+              {d}
+            </text>
+          ))}
+          {signal.series.map((c, i) => {
+            const w = Math.floor(i / 7)
+            const d = i % 7
+            return (
+              <rect
+                key={i}
+                data-i={i}
+                x={w * (C + G)}
+                y={18 + d * (C + G)}
+                width={C}
+                height={C}
+                rx={2.5}
+                className={`heat__c l${level(c)}`}
+                style={{ '--d': `${w * 9}ms` }}
+              />
+            )
+          })}
+        </svg>
+      </div>
       {tip && (
-        <div className="heat__tip mono" style={{ left: tip.x, top: tip.y }}>
+        <div className="heat__tip mono" ref={tipRef}>
           <b>{tip.n || 'No'} commit{tip.n === 1 ? '' : 's'}</b> · {tip.d}
         </div>
       )}

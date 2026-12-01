@@ -106,12 +106,22 @@ No repository names, commit messages or paths are included.
    and click **Run workflow**. The first run clones everything (about 5 minutes); later runs take
    1–2 minutes.
 
-Re-run step 2 and update `STATS_CONFIG` when you start working in a new repo.
+**New repos need nothing from you.** `STATS_CONFIG` is a snapshot of your repos from the day you
+built it. On every run the job also checks your GitHub activity for repos you've pushed to since,
+then reads those too. That covers a new repo, or a work repo you've just started on. They usually
+show up within the hour; GitHub's activity feed can lag by a few hours.
+
+Re-run step 2 and update `STATS_CONFIG` only to change what counts. For example, after you add a
+folder to `exclude` in `scripts/stats.config.json`, the rebuilt secret lists that repo under `skip`
+and the job leaves it out even when you push to it.
 
 How the secret is used:
 - **No npm packages in the job.** The token is only used by a job that installs nothing from npm.
+- **The token only reads.** It clones your repos and asks GitHub's API who you are, what you've
+  pushed to recently and when your repos were created.
 - **The logs name repos only by number.** The repo is public, so its Actions logs are too.
-  `.signal/cloud-repos.txt` on your PC says which number is which.
+  `.signal/cloud-repos.txt` on your PC says which number is which. Repos found from your activity
+  show up as "new repo #1" and so on.
 - **Commits GitHub can't see are carried in the secret as totals.** These are branches deleted on
   GitHub, unpushed work and repos that aren't on GitHub, so the site matches what your PC counts.
 

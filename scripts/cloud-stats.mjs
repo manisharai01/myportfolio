@@ -6,16 +6,22 @@
  *   STATS_TOKEN   a GitHub token that can read every repo below
  *   STATS_CONFIG  the JSON that `npm run stats:cloud-config` writes (repo list + your git identities)
  *
+ * Also reads repos the secret doesn't list yet but that you've pushed to (from your GitHub
+ * activity), so a new repo shows up without rebuilding the secret. See "Repos STATS_CONFIG
+ * doesn't list" below.
+ *
  * Keeps a blobless bare clone of each repo in ~/stats-repos (cached between runs), downloads
  * just the file versions your own commits touched (one batch per repo), then runs
  * collect-stats.mjs over the clones into .signal/signal.json for publish-stats.mjs.
  *
  * This repo is public, so its Actions logs are too: repos are only ever named by number
  * (.signal/cloud-repos.txt on your PC says which is which), and every name, URL and
- * identity from the secret is masked.
+ * identity from the secret or from GitHub is masked.
  *
  * Try it on your PC first, with your normal git login and .signal/STATS_CONFIG.json:
  *   STATS_REPOS_DIR=<scratch dir> node scripts/cloud-stats.mjs --local
+ * (Set STATS_TOKEN as well to include the repos found from your activity; with --local the
+ * token is only used for that, and git keeps your normal login.)
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -74,7 +80,7 @@ for (const r of cfg.repos) [r.repo, ...r.repo.split('/'), r.name].forEach(mask)
 ;[...cfg.names, ...cfg.emails].forEach(mask)
 
 const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'gc.auto', GIT_CONFIG_VALUE_0: '0' }
-if (token) {
+if (token && !LOCAL) {
   // the token travels as a header from the environment: never in a URL or on a command line
   const auth = Buffer.from(`x-access-token:${token.trim()}`).toString('base64') // a pasted newline would break the login
   mask(auth)
@@ -90,11 +96,100 @@ const self = (process.env.GITHUB_REPOSITORY || '').toLowerCase()
 const base = process.env.STATS_REPOS_DIR || join(homedir(), 'stats-repos')
 mkdirSync(base, { recursive: true })
 
+// ---- Repos STATS_CONFIG doesn't list ------------------------------------------------------------
+// The secret is a snapshot of your repos from the day it was built. Repos you've pushed to since
+// (a new repo, or a work repo you've just started on) come from your GitHub activity instead, so
+// the stats never wait for you to rebuild the secret. They're remembered next to the clones, so
+// they stay counted after your pushes there drop out of GitHub's 90-day activity feed.
+//
+// Left alone: repos in the secret's `skip` (folders you excluded on your PC). A secret built before
+// `skip` existed doesn't have it, so with one of those, your own repos that already existed when
+// it was built stay as it has them: the ones you excluded are among them.
+const BUILT_WITHOUT_SKIP = Date.parse('2026-11-28T06:08:51Z') // when the last such secret was built
+const listed = new Set(cfg.repos.map((r) => r.repo.toLowerCase()))
+const skip = new Set((cfg.skip ?? []).map((s) => s.toLowerCase()))
+const foundFile = join(base, 'found.json')
+
+const api = async (path) => {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(`https://api.github.com${path}`, {
+      headers: { authorization: `Bearer ${token.trim()}`, accept: 'application/vnd.github+json', 'user-agent': 'git-stats' },
+      signal: AbortSignal.timeout(30_000),
+    })
+    if (res.ok) return res.json()
+    if (res.status === 404) return null
+    if (attempt === 2 || res.status < 500) throw new Error(`GitHub answered ${res.status}`)
+    await new Promise((ok) => setTimeout(ok, 5000))
+  }
+}
+
+// A found repo counts as work or personal like your other repos from the same owner. A new owner:
+// your own account's repos are personal; someone else's are work if private, personal if public.
+const owners = {}
+for (const r of cfg.repos) {
+  const o = (owners[r.repo.split('/')[0].toLowerCase()] ??= { work: 0, personal: 0 })
+  o[r.kind] = (o[r.kind] ?? 0) + 1
+}
+const kindOf = (owner, me, isPublic) => {
+  const o = owners[owner]
+  if (o && o.work !== o.personal) return o.work > o.personal ? 'work' : 'personal'
+  return owner === me || isPublic ? 'personal' : 'work'
+}
+
+async function reposYouPushed() {
+  const me = (await api('/user')).login.toLowerCase()
+  const pushed = new Map()
+  for (let page = 1; page <= 3; page++) {
+    const events = (await api(`/users/${me}/events?per_page=100&page=${page}`)) ?? []
+    for (const e of events) {
+      if ((e.type !== 'PushEvent' && e.type !== 'CreateEvent') || !e.repo?.name) continue
+      const k = e.repo.name.toLowerCase()
+      if (!pushed.has(k)) pushed.set(k, { repo: e.repo.name, isPublic: e.public === true })
+    }
+    if (events.length < 100) break
+  }
+  const out = []
+  for (const [k, { repo, isPublic }] of pushed) {
+    if (listed.has(k) || skip.has(k)) continue
+    const owner = k.split('/')[0]
+    if (!cfg.skip && owner === me) {
+      const info = await api(`/repos/${repo}`)
+      if (!info || !(Date.parse(info.created_at) > BUILT_WITHOUT_SKIP)) continue
+    }
+    out.push({ repo, kind: kindOf(owner, me, isPublic) })
+  }
+  return out
+}
+
+let remembered = []
+try {
+  remembered = JSON.parse(readFileSync(foundFile, 'utf8')).filter((r) => typeof r?.repo === 'string' && (r.kind === 'work' || r.kind === 'personal'))
+} catch {}
+let active = []
+if (token) {
+  try {
+    active = await reposYouPushed()
+  } catch (e) {
+    console.log(`::warning::Couldn't read your GitHub activity (${e.message}), so only repos found on earlier runs are added.`)
+  }
+}
+const found = new Map()
+for (const r of [...remembered, ...active]) {
+  const k = r.repo.toLowerCase()
+  if (!listed.has(k) && !skip.has(k)) found.set(k, r)
+}
+for (const r of found.values()) [r.repo, ...r.repo.split('/')].forEach(mask)
+
 const repos = []
 const broken = []
+const keep = [] // found repos that could be read, remembered for the next runs
 const t0 = Date.now()
-for (const [i, r] of cfg.repos.entries()) {
-  const n = `repo #${i + 1} (${r.kind})`
+const all = [
+  ...cfg.repos.map((r, i) => ({ ...r, label: `repo #${i + 1} (${r.kind})` })),
+  ...[...found.values()].map((r, i) => ({ repo: r.repo, name: r.repo, kind: r.kind, label: `new repo #${i + 1} (${r.kind})`, found: true })),
+]
+for (const r of all) {
+  const n = r.label
   const dir = join(base, createHash('sha1').update(r.repo.toLowerCase()).digest('hex').slice(0, 16) + '.git')
   const isSelf = r.repo.toLowerCase() === self
   const cached = existsSync(join(dir, 'HEAD'))
@@ -102,6 +197,11 @@ for (const [i, r] of cfg.repos.entries()) {
     if (cached) git(['-C', dir, 'fetch', '--quiet', '--prune', '--tags', 'origin', '+refs/heads/*:refs/heads/*'])
     else git(['clone', '--quiet', '--bare', '--filter=blob:none', `https://github.com/${r.repo}.git`, dir])
   } catch {
+    if (r.found && !cached) {
+      // you can push there but the token can't read it (another account, or an org's SSO): skip it
+      console.log(`::warning::Couldn't read ${n}, a repo you pushed to; it's left out until the token can.`)
+      continue
+    }
     if (!cached) {
       broken.push(n)
       continue
@@ -127,7 +227,9 @@ for (const [i, r] of cfg.repos.entries()) {
     console.log(`::warning::Couldn't batch-download files for ${n}; its line counts will be slower.`)
   }
   repos.push({ path: dir, name: r.name, kind: r.kind, self: isSelf })
+  if (r.found) keep.push({ repo: r.repo, kind: r.kind })
 }
+writeFileSync(foundFile, JSON.stringify(keep))
 
 // Never publish numbers that silently leave a repo out.
 if (broken.length && broken.length === cfg.repos.length) {
@@ -158,5 +260,7 @@ if (!LOCAL) {
   s.source = 'github-actions'
   writeFileSync(out, JSON.stringify(s) + '\n')
 }
-console.log(`Read ${repos.length} repos in ${Math.round((Date.now() - t0) / 1000)}s · ${s.commits.toLocaleString('en-IN')} commits · last ${s.last}`)
+console.log(
+  `Read ${repos.length} repos${keep.length ? ` (${keep.length} found from your pushes)` : ''} in ${Math.round((Date.now() - t0) / 1000)}s · ${s.commits.toLocaleString('en-IN')} commits · last ${s.last}`
+)
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'ready=true\n') // lets the publish step run
