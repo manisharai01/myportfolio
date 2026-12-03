@@ -143,7 +143,7 @@ The PC task logs each run to `.signal/refresh.log`. If the commit count suddenly
 10%, publishing is refused, because that usually means a repo went missing. Run the publisher once
 with `--force` if the drop is real.
 
-## Stack
+## Tech Stack
 
 - React 18 + Vite 5
 - Framer Motion and Lenis
