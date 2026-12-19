@@ -5,7 +5,7 @@ real-time systems, mobile apps and the backends underneath them.
 
 Live: https://manisharai01.github.io/myportfolio/
 
-## What's in it
+## What's in it:
 
 - **Live contour-field hero.** A raw WebGL2 fragment shader (no libraries) draws a topographic noise map.
   The cursor bends it into a glowing gravity well. The shader adapts its resolution to the device,
