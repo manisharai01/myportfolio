@@ -1,4 +1,4 @@
-# Manisha Rai — Portfolio
+# Portfolio 
 
 **From the socket to the screen.** A hand-built portfolio for a full-stack engineer who works on
 real-time systems, mobile apps and the backends underneath them.
