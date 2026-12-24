@@ -9,7 +9,6 @@ export function useMedia(query) {
   return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false)
 }
 
-export const useFinePointer = () => useMedia('(hover: hover) and (pointer: fine)')
 export const useReducedMotionPref = () => useMedia('(prefers-reduced-motion: reduce)')
 
 const fmt = new Intl.DateTimeFormat('en-GB', {
@@ -80,5 +79,4 @@ export function useViewportKey(delay = 160) {
   return key
 }
 
-export const lerp = (a, b, t) => a + (b - a) * t
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
