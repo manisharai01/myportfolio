@@ -2,9 +2,10 @@
 /**
  * The GitHub Actions side of the git stats (.github/workflows/stats.yml): no PC needed.
  *
- * Reads two repository secrets:
- *   STATS_TOKEN   a GitHub token that can read every repo below
+ * Reads these repository secrets:
+ *   STATS_TOKENS  JSON with one read-only (fine-grained) token per repo owner: {"owner": "github_pat_…"}
  *   STATS_CONFIG  the JSON that `npm run stats:cloud-config` writes (repo list + your git identities)
+ *   STATS_TOKEN   optional: one token for the owners that STATS_TOKENS doesn't list
  *
  * Also reads repos the secret doesn't list yet but that you've pushed to (from your GitHub
  * activity), so a new repo shows up without rebuilding the secret. See "Repos STATS_CONFIG
@@ -21,8 +22,8 @@
  *
  * Try it on your PC first, with your normal git login and .signal/STATS_CONFIG.json:
  *   STATS_REPOS_DIR=<scratch dir> node scripts/cloud-stats.mjs --local
- * (Set STATS_TOKEN as well to include the repos found from your activity; with --local the
- * token is only used for that, and git keeps your normal login.)
+ * (Set STATS_TOKENS as well to include the repos found from your activity; with --local the
+ * tokens are only used for that, and git keeps your normal login.)
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -40,30 +41,33 @@ const fail = (msg) => {
 
 const LOCAL = process.argv.includes('--local')
 const cfgFile = join(root, '.signal', 'STATS_CONFIG.json')
-const token = process.env.STATS_TOKEN
+const token = (process.env.STATS_TOKEN ?? '').trim()
+const rawTokens = (process.env.STATS_TOKENS ?? '').trim()
 const raw = process.env.STATS_CONFIG || (LOCAL && existsSync(cfgFile) ? readFileSync(cfgFile, 'utf8') : '')
-if ((!token && !LOCAL) || !raw) {
+if ((!token && !rawTokens && !LOCAL) || !raw) {
   // not set up yet: skip quietly rather than fail (and email you) every day
-  console.log('::notice::Skipped: add the STATS_TOKEN and STATS_CONFIG repository secrets to turn this on (README → "Git stats").')
+  console.log('::notice::Skipped: add the STATS_TOKENS and STATS_CONFIG repository secrets to turn this on (README → "Git stats").')
   process.exit(0)
 }
 // Forgive what a paste can add (BOM, spaces, wrapping quotes or a ``` fence) and explain anything
 // else without echoing a character of it: these logs are public.
 const REPASTE = 'Run `npm run stats:cloud-config` (it copies the JSON to your clipboard) and paste it into the STATS_CONFIG secret again.'
 const looksLikeToken = (v) => /^(ghp_|github_pat_|gho_|ghs_)/.test(v)
-const text = raw
-  .replace(/^﻿/, '')
-  .trim()
-  .replace(/^(```(json)?|["'`])\s*/, '')
-  .replace(/\s*(```|["'`])$/, '')
-if (token && token.trim().startsWith('{')) fail('STATS_TOKEN holds the JSON, so the two secrets were swapped. Put the token in STATS_TOKEN and the JSON in STATS_CONFIG.')
+const unwrap = (v) =>
+  v
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .replace(/^(```(json)?|["'`])\s*/, '')
+    .replace(/\s*(```|["'`])$/, '')
+const text = unwrap(raw)
+if (token.startsWith('{')) fail('STATS_TOKEN holds JSON, not a token. The JSON with one token per owner goes in STATS_TOKENS, and the repo list in STATS_CONFIG.')
 let cfg
 try {
   cfg = JSON.parse(text)
 } catch {
   const n = text.length.toLocaleString('en-US')
   const why = looksLikeToken(text)
-    ? 'it holds a GitHub token, so the two secrets were swapped'
+    ? 'it holds a GitHub token, so two secrets were swapped'
     : !text.startsWith('{')
       ? `it doesn't start with "{" (${n} characters), so it isn't the file's contents`
       : !text.endsWith('}')
@@ -73,22 +77,43 @@ try {
 }
 if (!Array.isArray(cfg.repos) || !cfg.repos.length || !cfg.names || !cfg.emails) fail(`STATS_CONFIG is missing repos, names or emails. ${REPASTE}`)
 
+const tokens = new Map() // owner (lower case) → token
+if (rawTokens) {
+  let parsed
+  try {
+    parsed = JSON.parse(unwrap(rawTokens))
+  } catch {}
+  const pairs = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? Object.entries(parsed) : []
+  if (!pairs.length || !pairs.every(([, v]) => typeof v === 'string' && looksLikeToken(v.trim()))) {
+    fail('STATS_TOKENS isn\'t JSON with one token per repo owner, like {"owner": "github_pat_…"}. See README → "Git stats".')
+  }
+  for (const [owner, v] of pairs) tokens.set(owner.trim().toLowerCase(), v.trim())
+}
+
 // hide everything private before anything else gets printed (only means something on Actions)
 const mask = (v) => {
   if (process.env.GITHUB_ACTIONS === 'true' && typeof v === 'string' && v.length >= 3) console.log(`::add-mask::${v}`)
 }
+for (const [owner, t] of tokens) [owner, t].forEach(mask)
 for (const r of cfg.repos) [r.repo, ...r.repo.split('/'), r.name].forEach(mask)
 ;[...cfg.names, ...cfg.emails].forEach(mask)
 
-const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'gc.auto', GIT_CONFIG_VALUE_0: '0' }
-if (token && !LOCAL) {
-  // the token travels as a header from the environment: never in a URL or on a command line
-  const auth = Buffer.from(`x-access-token:${token.trim()}`).toString('base64') // a pasted newline would break the login
-  mask(auth)
-  Object.assign(env, { GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_1: 'http.https://github.com/.extraheader', GIT_CONFIG_VALUE_1: `AUTHORIZATION: basic ${auth}` })
-}
+const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
+delete env.STATS_TOKENS
 delete env.STATS_TOKEN
 delete env.STATS_CONFIG
+const gitConfig = [['gc.auto', '0']]
+// Tokens travel as headers from the environment, never in a URL or on a command line, and git
+// sends each one only to its own owner's repos.
+function useTokens(names) {
+  for (const owner of new Set(names.map((n) => n.split('/')[0]))) {
+    const t = tokens.get(owner.toLowerCase()) ?? token
+    if (!t) continue
+    const auth = Buffer.from(`x-access-token:${t}`).toString('base64')
+    mask(auth)
+    gitConfig.push([`http.https://github.com/${owner}/.extraheader`, `AUTHORIZATION: basic ${auth}`])
+  }
+}
 const git = (args, input) =>
   execFileSync('git', args, { env, input, encoding: 'utf8', maxBuffer: 1 << 30, timeout: 20 * 60_000, stdio: ['pipe', 'pipe', 'pipe'] })
 
@@ -110,10 +135,10 @@ const BUILT_WITHOUT_SKIP = Date.parse('2026-11-28T06:08:51Z') // when the last s
 const listed = new Set(cfg.repos.map((r) => r.repo.toLowerCase()))
 const skip = new Set((cfg.skip ?? []).map((s) => s.toLowerCase()))
 
-const api = async (path) => {
+const api = async (path, t) => {
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`https://api.github.com${path}`, {
-      headers: { authorization: `Bearer ${token.trim()}`, accept: 'application/vnd.github+json', 'user-agent': 'git-stats' },
+      headers: { authorization: `Bearer ${t}`, accept: 'application/vnd.github+json', 'user-agent': 'git-stats' },
       signal: AbortSignal.timeout(30_000),
     })
     if (res.ok) return res.json()
@@ -137,10 +162,12 @@ const kindOf = (owner, me, isPublic) => {
 }
 
 async function reposYouPushed() {
-  const me = (await api('/user')).login.toLowerCase()
+  const me = (await api('/user', anyToken)).login.toLowerCase() // every token here is yours, so any will do
+  const mine = tokens.get(me) ?? token
+  if (!mine) throw new Error('there is no token for your own account')
   const pushed = new Map()
   for (let page = 1; page <= 3; page++) {
-    const events = (await api(`/users/${me}/events?per_page=100&page=${page}`)) ?? []
+    const events = (await api(`/users/${me}/events?per_page=100&page=${page}`, mine)) ?? []
     for (const e of events) {
       if ((e.type !== 'PushEvent' && e.type !== 'CreateEvent') || !e.repo?.name) continue
       const k = e.repo.name.toLowerCase()
@@ -153,7 +180,7 @@ async function reposYouPushed() {
     if (listed.has(k) || skip.has(k)) continue
     const owner = k.split('/')[0]
     if (!cfg.skip && owner === me) {
-      const info = await api(`/repos/${repo}`)
+      const info = await api(`/repos/${repo}`, mine)
       if (!info || !(Date.parse(info.created_at) > BUILT_WITHOUT_SKIP)) continue
     }
     out.push({ repo, kind: kindOf(owner, me, isPublic) })
@@ -162,7 +189,8 @@ async function reposYouPushed() {
 }
 
 let found = []
-if (token) {
+const anyToken = token || [...tokens.values()][0]
+if (anyToken) {
   try {
     found = await reposYouPushed()
   } catch (e) {
@@ -179,6 +207,10 @@ const all = [
   ...cfg.repos.map((r, i) => ({ ...r, label: `repo #${i + 1} (${r.kind})` })),
   ...found.map((r, i) => ({ repo: r.repo, name: r.repo, kind: r.kind, label: `new repo #${i + 1} (${r.kind})`, found: true })),
 ]
+if (!LOCAL) useTokens(all.map((r) => r.repo))
+env.GIT_CONFIG_COUNT = String(gitConfig.length)
+gitConfig.forEach(([k, v], i) => Object.assign(env, { [`GIT_CONFIG_KEY_${i}`]: k, [`GIT_CONFIG_VALUE_${i}`]: v }))
+
 for (const r of all) {
   const n = r.label
   const dir = join(base, createHash('sha1').update(r.repo.toLowerCase()).digest('hex').slice(0, 16) + '.git')
@@ -196,7 +228,7 @@ for (const r of all) {
     }
   } catch {
     if (r.found && !cached) {
-      // you can push there but the token can't read it (another account, or an org's SSO): skip it
+      // you can push there but the token can't read it (no token for that owner, or it's limited to other repos): skip it
       console.log(`::warning::Couldn't read ${n}, a repo you pushed to; it's left out until the token can.`)
       continue
     }
@@ -230,10 +262,10 @@ for (const r of all) {
 
 // Never publish numbers that silently leave a repo out.
 if (broken.length && broken.length === cfg.repos.length) {
-  fail("The token couldn't read any repo. Check STATS_TOKEN: it may be expired, missing the `repo` scope, cut off when pasted, or not authorized for your organisation's SSO.")
+  fail("None of your repos could be read. Check STATS_TOKENS: the tokens may be expired, cut off when pasted, limited to other repos, or waiting for an organisation's approval.")
 }
 if (broken.length) {
-  fail(`Couldn't clone ${broken.join(', ')}. Give the token access (or authorize it for the org's SSO), or remove that entry from STATS_CONFIG. .signal/cloud-repos.txt on your PC lists the numbers.`)
+  fail(`Couldn't clone ${broken.join(', ')}. Give that owner's token access to it (STATS_TOKENS), or remove the entry from STATS_CONFIG. .signal/cloud-repos.txt on your PC lists the numbers.`)
 }
 
 const tmp = join(process.env.RUNNER_TEMP || homedir(), 'stats.cloud.json')

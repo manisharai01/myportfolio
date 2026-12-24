@@ -83,23 +83,33 @@ No repository names, commit messages or paths are included.
 
 ### One-time setup
 
-1. **Create a token.** Open
-   [github.com/settings/tokens/new?scopes=repo](https://github.com/settings/tokens/new?scopes=repo&description=portfolio-git-stats)
-   (a classic token). Use the GitHub account that can see all your repos.
-   - Keep the `repo` scope; it's needed to read private repos.
-   - Pick an expiry. When it runs out, the job fails and emails you; make a new token and
-     replace the secret.
-   - If an organisation uses SSO, click **Configure SSO → Authorize** next to the new token.
+1. **Create one read-only token per owner.** A fine-grained token covers a single account or
+   organisation, so make one for each owner of the repos you count:
+   - **Your own account:** [start here](https://github.com/settings/personal-access-tokens/new?name=portfolio-git-stats&contents=read&user_events=read).
+     It needs **Contents: Read-only**, plus the account permission **Events: Read-only**, which lets
+     the job notice new repos.
+   - **Each organisation:** [start here](https://github.com/settings/personal-access-tokens/new?name=portfolio-git-stats-org&contents=read)
+     and pick it under **Resource owner**. It needs only **Contents: Read-only**. The organisation may
+     have to approve the token first.
+   - Under **Repository access**, choose **Only select repositories** and pick the ones to count.
+   - Pick an expiry. When a token runs out, the job fails and emails you; make a new one and update
+     the secret.
 2. **Build the repo list.** On your PC, run `npm run stats:cloud-config`. It writes
    `.signal/STATS_CONFIG.json` (git-ignored) and copies the same JSON to your clipboard. It's one
    12,000-character line, so paste from the clipboard rather than selecting it in an editor.
-3. **Add two secrets.** Go to
+3. **Add the secrets.** Go to
    [Settings → Secrets and variables → Actions](https://github.com/manisharai01/myportfolio/settings/secrets/actions)
    and click **New repository secret** for each:
-   - `STATS_TOKEN`: the token.
+   - `STATS_TOKENS`: the tokens as JSON, by owner:
+     `{"your-account": "github_pat_…", "some-org": "github_pat_…"}`
    - `STATS_CONFIG`: paste from the clipboard (step 2).
+   - `STATS_TOKEN` (avoid if you can): one classic token with the `repo` scope, used only for owners
+     that aren't in `STATS_TOKENS`. You need it where fine-grained tokens don't work: repos you can
+     reach only as an outside collaborator, or organisations that block them. The job only reads with
+     it, but **the token itself can change every repo your account can write to**, so give it a short
+     expiry and delete it when nothing needs it.
 
-   If a run fails, its error says what's wrong (a paste cut off, the two secrets swapped, the token
+   If a run fails, its error says what's wrong (a paste cut off, two secrets swapped, a token
    expired) without printing anything private.
 4. **Run it once.** Open
    [Actions → Refresh git stats](https://github.com/manisharai01/myportfolio/actions/workflows/stats.yml)
@@ -118,14 +128,15 @@ Re-run step 2 and update `STATS_CONFIG`:
 For example, after you add a folder to `exclude` in `scripts/stats.config.json`, the rebuilt secret
 lists that repo under `skip` and the job leaves it out even when you push to it.
 
-How the secret is used:
-- **No npm packages in the job.** The token is only used by a job that installs nothing from npm.
-- **The token only reads.** It clones your repos and asks GitHub's API who you are, what you've
-  pushed to recently and when your repos were created.
+How the secrets are used:
+- **No npm packages in the job.** The tokens are only used by a job that installs nothing from npm.
+- **The job only reads.** It clones your repos and asks GitHub's API who you are, what you've
+  pushed to recently and when your repos were created. Each token is sent only for its own owner's
+  repos.
 - **The logs name repos only by number.** The repo is public, so its Actions logs are too.
   `.signal/cloud-repos.txt` on your PC says which number is which. Repos found from your activity
   show up as "new repo #1" and so on.
-- **Commits GitHub can't see are carried in the secret as totals.** These are branches deleted on
+- **Commits GitHub can't see are carried in `STATS_CONFIG` as totals.** These are branches deleted on
   GitHub, unpushed work and repos that aren't on GitHub, so the site matches what your PC counts.
 
 ### On your PC

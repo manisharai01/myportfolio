@@ -1,6 +1,6 @@
 name: Refresh git stats
 
-# Daily on GitHub's servers, so no PC has to be on: reads your repos with the STATS_TOKEN
+# Daily on GitHub's servers, so no PC has to be on: reads your repos with the STATS_TOKENS
 # secret and publishes signal.json to the `stats` branch, which the site fetches on every
 # visit. Setup: README → "Git stats".
 on:
@@ -29,12 +29,13 @@ jobs:
           node-version: 22
           package-manager-cache: false # nothing to install here
 
-      # No npm install anywhere in this job, so no third-party package ever runs next to the token.
+      # No npm install anywhere in this job, so no third-party package ever runs next to the tokens.
       # Every run clones from scratch; keep caching out of this workflow.
       - name: Read your repos
         id: read
         env:
-          STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+          STATS_TOKENS: ${{ secrets.STATS_TOKENS }}
+          STATS_TOKEN: ${{ secrets.STATS_TOKEN }} # optional fallback
           STATS_CONFIG: ${{ secrets.STATS_CONFIG }}
         run: node scripts/cloud-stats.mjs
 
