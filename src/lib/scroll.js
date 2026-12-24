@@ -63,14 +63,12 @@ export function scrollToTarget(target) {
   }
 }
 
-/** For a dialog's keydown: Tab goes round the things inside it instead of leaving. */
+/** For a dialog's keydown: Tab goes round everything inside it, also in Safari, whose own Tab skips links. */
 export function trapTab(e, dialog) {
   const items = [...dialog.querySelectorAll('a[href], button, input')]
   const at = items.indexOf(document.activeElement)
-  const next = items[at + (e.shiftKey ? -1 : 1)]
-  if (at >= 0 && next) return
   e.preventDefault()
-  items.at(e.shiftKey ? -1 : 0).focus()
+  items.at(e.shiftKey ? Math.max(at, 0) - 1 : (at + 1) % items.length).focus()
 }
 
 export const stopScroll = () => lenis?.stop()
