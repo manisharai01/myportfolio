@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { NAV, PROFILE, WORK } from '../data/content'
-import { scrollToTarget, startScroll, stopScroll } from '../lib/scroll'
+import { scrollToTarget, startScroll, stopScroll, trapTab } from '../lib/scroll'
 import { copyText, toast } from '../lib/toast'
 import './CommandPalette.css'
 
@@ -25,6 +25,7 @@ function buildActions() {
 export default function CommandPalette({ open, onClose }) {
   const [q, setQ] = useState('')
   const [idx, setIdx] = useState(0)
+  const panelRef = useRef(null)
   const inputRef = useRef(null)
   const listRef = useRef(null)
   const actions = useMemo(buildActions, [])
@@ -45,7 +46,7 @@ export default function CommandPalette({ open, onClose }) {
     return () => {
       clearTimeout(t)
       startScroll()
-      prev?.focus?.()
+      prev?.focus?.({ preventScroll: true })
     }
   }, [open])
 
@@ -60,12 +61,16 @@ export default function CommandPalette({ open, onClose }) {
     setTimeout(() => a.run(), 120)
   }
 
+  // Wherever focus is in the panel: arrows and typing go to the search box, Tab goes round.
   const onKey = (e) => {
+    const move = (i) => { e.preventDefault(); inputRef.current.focus(); setIdx(i) }
     if (e.key === 'Escape') { e.preventDefault(); onClose() }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); setIdx((i) => Math.min(results.length - 1, i + 1)) }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setIdx((i) => Math.max(0, i - 1)) }
+    else if (e.key === 'Tab') trapTab(e, panelRef.current)
+    else if (e.key === 'ArrowDown') move(Math.min(results.length - 1, idx + 1))
+    else if (e.key === 'ArrowUp') move(Math.max(0, idx - 1))
+    else if (e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return // presses the ✕
     else if (e.key === 'Enter' && results[idx]) { e.preventDefault(); run(results[idx]) }
-    else if (e.key === 'Tab') e.preventDefault()
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) inputRef.current.focus()
   }
 
   let lastGroup = null
@@ -81,7 +86,10 @@ export default function CommandPalette({ open, onClose }) {
           onMouseDown={(e) => e.target === e.currentTarget && onClose()}
         >
           <motion.div
+            ref={panelRef}
             className="cmdk__panel"
+            tabIndex={-1} // so a click between the controls keeps focus, and the keys, in here
+            onKeyDown={onKey}
             role="dialog"
             aria-modal="true"
             aria-label="Command menu"
@@ -97,7 +105,6 @@ export default function CommandPalette({ open, onClose }) {
                 ref={inputRef}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                onKeyDown={onKey}
                 placeholder="Jump to a section, a project, or copy my email…"
                 role="combobox"
                 aria-expanded="true"

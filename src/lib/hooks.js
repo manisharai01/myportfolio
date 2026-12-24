@@ -30,15 +30,24 @@ export function useClock() {
   return fmt.format(now)
 }
 
-/** Calls fn while the element is on screen (and the tab is visible). */
+/** Is the element on screen, in a tab that is showing? */
 export function useVisible(ref, margin = '0px') {
   const [visible, setVisible] = useState(false)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: margin })
+    let near = false
+    const update = () => setVisible(near && !document.hidden)
+    const io = new IntersectionObserver((entries) => {
+      near = entries.at(-1).isIntersecting
+      update()
+    }, { rootMargin: margin })
     io.observe(el)
-    return () => io.disconnect()
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      io.disconnect()
+      document.removeEventListener('visibilitychange', update)
+    }
   }, [ref, margin])
   return visible
 }

@@ -40,7 +40,7 @@ Live: https://manisharai01.github.io/myportfolio/
   - stacking project cards
   - self-hosted variable fonts
   - JSON-LD / Open Graph metadata
-  - a full reduced-motion path
+  - a full reduced-motion path, and a pause button on the project demos
 
 ## Run locally
 

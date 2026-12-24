@@ -1,4 +1,34 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useReducedMotionPref, useTicker, useVisible } from '../../lib/hooks'
+
+/* Every demo on the page shares one switch: pausing one pauses them all. */
+let paused = false
+const subs = new Set()
+const subscribe = (fn) => {
+  subs.add(fn)
+  return () => subs.delete(fn)
+}
+const usePaused = () => useSyncExternalStore(subscribe, () => paused)
+const setPaused = (next) => {
+  paused = next
+  document.documentElement.classList.toggle('demos-paused', next) // for the CSS animations (visuals.css)
+  subs.forEach((fn) => fn())
+}
+
+/** Pauses or plays the demos. With text, the button says what it does; without, it's just the icon. */
+export function PauseButton({ children, className = '' }) {
+  const off = usePaused()
+  const verb = off ? 'Play' : 'Pause'
+  const name = `${verb} ${children ?? 'the demos'}`
+  return (
+    <button type="button" className={`pause mono ${className}`} onClick={() => setPaused(!off)} aria-label={name} title={children ? undefined : name}>
+      <svg viewBox="0 0 10 10" aria-hidden="true">
+        <path d={off ? 'M2 .5 9 5 2 9.5z' : 'M1.5 1h2.5v8H1.5zM6 1h2.5v8H6z'} />
+      </svg>
+      {children && name}
+    </button>
+  )
+}
 
 /** Window chrome shared by every visual. */
 export function Screen({ title, meta, children, className = '', live = true }) {
@@ -14,31 +44,22 @@ export function Screen({ title, meta, children, className = '', live = true }) {
         <span className="screen__meta">
           {live && <span className="live-dot" />} {meta}
         </span>
+        <PauseButton />
       </div>
       <div className="screen__body">{children}</div>
     </div>
   )
 }
 
-/** Runs `fn` every `ms` while the element is on screen and motion is allowed. */
+/** Runs `fn` every `ms` while the element is on screen, motion is allowed and the demos aren't paused. */
 export function useLoop(ref, fn, ms) {
   const saved = useRef(fn)
   saved.current = fn
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let id = 0
-    const io = new IntersectionObserver(([e]) => {
-      clearInterval(id)
-      if (e.isIntersecting) id = setInterval(() => saved.current(), ms)
-    }, { rootMargin: '80px' })
-    io.observe(el)
-    return () => {
-      clearInterval(id)
-      io.disconnect()
-    }
-  }, [ref, ms])
+  const run = useCallback(() => saved.current(), [])
+  const visible = useVisible(ref, '80px')
+  const still = useReducedMotionPref()
+  const off = usePaused()
+  useTicker(run, ms, visible && !still && !off)
 }
 
 const FLAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-:.✓'

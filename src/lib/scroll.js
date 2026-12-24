@@ -48,14 +48,29 @@ export function staticTop(el) {
   return top
 }
 
-export function scrollToTarget(target, opts = {}) {
-  const el = typeof target === 'string' ? document.querySelector(target) : target
-  const y = el ? staticTop(el) : 0
-  if (lenis) {
-    lenis.scrollTo(y, { duration: 1.6, ...opts })
-    return
+/** Glides to a section ('#work'), or to the top of the page (0). */
+export function scrollToTarget(target) {
+  const el = document.querySelector(target || '#top')
+  const y = target && el ? staticTop(el) : 0
+  const immediate = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (lenis) lenis.scrollTo(y, { duration: 1.6, immediate })
+  else window.scrollTo({ top: y, behavior: immediate ? 'instant' : 'smooth' })
+  // the keyboard goes along, as with an ordinary link: Tab carries on from there
+  if (el) {
+    el.tabIndex = -1
+    el.focus({ preventScroll: true })
+    el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true })
   }
-  window.scrollTo({ top: y, behavior: 'smooth' })
+}
+
+/** For a dialog's keydown: Tab goes round the things inside it instead of leaving. */
+export function trapTab(e, dialog) {
+  const items = [...dialog.querySelectorAll('a[href], button, input')]
+  const at = items.indexOf(document.activeElement)
+  const next = items[at + (e.shiftKey ? -1 : 1)]
+  if (at >= 0 && next) return
+  e.preventDefault()
+  items.at(e.shiftKey ? -1 : 0).focus()
 }
 
 export const stopScroll = () => lenis?.stop()

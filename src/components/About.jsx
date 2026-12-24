@@ -1,19 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import Portrait from './Portrait.jsx'
 import { Reveal, Scramble } from './ui/Primitives.jsx'
+import { useLoop } from './visuals/Screen.jsx'
 import { FACTS, MANIFESTO } from '../data/content'
 import './About.css'
 
 /* ---------- inline chips: tiny live visuals inside the sentence ---------- */
 function ScoreChip() {
+  const ref = useRef(null)
   const [v, setV] = useState(72.456)
-  useEffect(() => {
-    const id = setInterval(() => setV((x) => Math.min(79.9, Math.max(66, x + (Math.random() - 0.42) * 0.9))), 1100)
-    return () => clearInterval(id)
-  }, [])
+  useLoop(ref, () => setV((x) => Math.min(79.9, Math.max(66, x + (Math.random() - 0.42) * 0.9))), 1100)
   return (
-    <span className="chip-in chip-in--score">
+    <span ref={ref} className="chip-in chip-in--score">
       <span className="chip-in__judges">
         {['E', 'H', 'C'].map((j) => <i key={j}>{j}</i>)}
       </span>

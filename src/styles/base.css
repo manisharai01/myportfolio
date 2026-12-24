@@ -90,11 +90,13 @@ h1, h2, h3, h4 { font-weight: inherit; font-size: inherit; line-height: 1.05; }
 p { text-wrap: pretty; }
 ::selection { background: var(--signal); color: var(--ink); }
 
-:focus-visible {
+/* not on what only scripts focus: a whole section after a jump, or a dialog */
+:focus-visible:not(:where([tabindex='-1'])) {
   outline: 2px solid var(--signal);
   outline-offset: 3px;
   border-radius: 6px;
 }
+[tabindex='-1'] { outline: none; }
 
 /* Lenis */
 html.lenis, html.lenis body { height: auto; }

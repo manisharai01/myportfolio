@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useLoop } from './Screen.jsx'
+import { PauseButton, useLoop } from './Screen.jsx'
 
 const Icon = ({ d }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -51,6 +51,7 @@ export default function PhonePay() {
   return (
     <div ref={ref} className="vis vis--phone">
       <div className="phone-stage">
+        <PauseButton className="phone-stage__pause" />
         <div className={`phone ${dark ? 'is-dark' : 'is-light'}`}>
           <div className="phone__notch" />
           <div className="phone__status mono">
@@ -75,7 +76,7 @@ export default function PhonePay() {
                     <span className="mono">CA ••4821</span>
                   </div>
                   <div className="ph__amt">₹1,240</div>
-                  <p className="ph__due mono">Due 21 Nov · fetched via BBPS</p>
+                  <p className="ph__due">Due 21 Nov · fetched via BBPS</p>
                   <div className={`ph__btn ${paid ? 'is-paid' : step >= 0 ? 'is-busy' : ''}`}>
                     {paid ? 'Paid ✓' : step >= 0 ? `${STEPS[Math.min(step, 2)]}…` : 'Pay ₹1,240'}
                   </div>
@@ -108,7 +109,7 @@ export default function PhonePay() {
               </motion.div>
             )}
           </AnimatePresence>
-          <div className="phone__tabs mono">
+          <div className="phone__tabs">
             <span className={screen === 'bills' ? 'on' : ''}>Bills</span>
             <span className={screen === 'markets' ? 'on' : ''}>Markets</span>
             <span>Budget</span>

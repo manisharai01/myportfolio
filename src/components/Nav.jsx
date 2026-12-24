@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion'
 import { NAV, PROFILE } from '../data/content'
-import { scrollToTarget, startScroll, stopScroll } from '../lib/scroll'
+import { scrollToTarget, startScroll, stopScroll, trapTab } from '../lib/scroll'
 import { GitHubIcon, LinkedInIcon, Magnetic } from './ui/Primitives.jsx'
 import CommandPalette from './CommandPalette.jsx'
 import './Nav.css'
@@ -37,6 +37,8 @@ export default function Nav() {
   const [scrolled, setScrolled] = useState(false)
   const [menu, setMenu] = useState(false)
   const [palette, setPalette] = useState(false)
+  const burgerRef = useRef(null)
+  const menuRef = useRef(null)
   const active = useActiveSection()
   const { scrollY } = useScroll()
 
@@ -62,11 +64,18 @@ export default function Nav() {
   useEffect(() => {
     if (!menu) return
     stopScroll()
-    const onKey = (e) => e.key === 'Escape' && setMenu(false)
+    const burger = burgerRef.current
+    const dialog = menuRef.current
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMenu(false)
+      else if (e.key === 'Tab') trapTab(e, dialog)
+    }
     window.addEventListener('keydown', onKey)
     return () => {
       startScroll()
       window.removeEventListener('keydown', onKey)
+      // back to the button that opened it, unless a link has already taken focus to its section
+      if (dialog.contains(document.activeElement) || document.activeElement === document.body) burger.focus({ preventScroll: true })
     }
   }, [menu])
 
@@ -117,7 +126,7 @@ export default function Nav() {
               <span className="live-dot live-dot--volt" /> Let’s talk
             </a>
           </Magnetic>
-          <button className="nav__burger mono" onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="mobile-menu">
+          <button ref={burgerRef} className="nav__burger mono" onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="mobile-menu">
             Menu
           </button>
         </div>
@@ -126,6 +135,7 @@ export default function Nav() {
       <AnimatePresence>
         {menu && (
           <motion.div
+            ref={menuRef}
             id="mobile-menu"
             className="mmenu"
             role="dialog"

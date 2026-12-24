@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { LAB } from '../data/content'
 import { useSignal } from '../lib/signal'
 import { ArrowUpRight, Reveal, SectionHead } from './ui/Primitives.jsx'
-import { useLoop } from './visuals/Screen.jsx'
+import { PauseButton, useLoop } from './visuals/Screen.jsx'
 import './Lab.css'
 
 /* ------------------------- tiny previews ------------------------- */
@@ -176,6 +176,7 @@ export default function Lab() {
           aside={`${Math.round(signal.outsideShare * 100)}% of my commits land outside 9-to-6. Some become these: local-first AI, developer tools, and apps I wanted to exist.`}
         />
         <div className="lab__grid">
+          <PauseButton className="lab__pause">previews</PauseButton>
           {LAB.map((p, i) => {
             const Preview = PREVIEWS[p.preview]
             return (

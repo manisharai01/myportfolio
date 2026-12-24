@@ -22,6 +22,7 @@ export default function Cursor() {
     const dot = dotRef.current
     const ring = ringRef.current
     const label = labelRef.current
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     let x = -100, y = -100, rx = -100, ry = -100
     let shown = false
     let raf = 0
@@ -43,6 +44,7 @@ export default function Cursor() {
         ry = y
         dot.style.opacity = ring.style.opacity = '1'
       }
+      raf ||= requestAnimationFrame(tick)
     }
     const onOver = (e) => {
       const t = e.target instanceof Element ? e.target : null
@@ -63,14 +65,15 @@ export default function Cursor() {
     const onDown = () => ring.classList.add('is-down')
     const onUp = () => ring.classList.remove('is-down')
 
+    // runs until the ring has caught up, then rests until the next move
     const tick = () => {
-      rx += (x - rx) * 0.2
-      ry += (y - ry) * 0.2
+      const there = calm.matches || Math.abs(x - rx) + Math.abs(y - ry) < 0.2
+      rx = there ? x : rx + (x - rx) * 0.2
+      ry = there ? y : ry + (y - ry) * 0.2
       dot.style.transform = `translate3d(${x}px, ${y}px, 0)`
       ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`
-      raf = requestAnimationFrame(tick)
+      raf = there ? 0 : requestAnimationFrame(tick)
     }
-    raf = requestAnimationFrame(tick)
 
     window.addEventListener('pointermove', onMove, { passive: true })
     document.addEventListener('pointerover', onOver, { passive: true })

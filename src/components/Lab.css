@@ -38,7 +38,8 @@
 .lab .sec-head__title { color: var(--bone); }
 .lab .sec-head__title .sr-line:last-child { color: var(--gold); font-family: var(--font-serif); font-style: italic; font-weight: 300; text-transform: none; letter-spacing: -0.03em; }
 
-.lab__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.lab__grid { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.lab__pause { position: absolute; right: 0; bottom: calc(100% + 12px); color: #b9bfdc; font-size: 10.5px; }
 .lcard {
   grid-column: span 4;
   display: flex;
