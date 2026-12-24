@@ -67,12 +67,14 @@ All copy lives in **`src/data/content.js`**:
 | Profile and links | `PROFILE` |
 | Case studies | `WORK` |
 | Smaller projects | `ALSO` |
-| Experience | `JOURNEY` |
-| Skills | `TOOLBELT` |
+| Experience | `RELEASES` |
+| Skills | `toolbelt` |
 | Side projects | `LAB` |
 | Ticker | `ticker` |
 
-Components only render it.
+Components only render it. Figures from git (commits, repositories, streaks, language shares) are live, so
+they aren't typed there. The ticker's pull request and test counts can't come from git: when you update
+one, update the month in its `asOf` too.
 
 ## Git stats (they update themselves)
 
@@ -118,7 +120,7 @@ No repository names, commit messages or paths are included.
    expired) without printing anything private.
 4. **Run it once.** Open
    [Actions → Refresh git stats](https://github.com/manisharai01/myportfolio/actions/workflows/stats.yml)
-   and click **Run workflow**. Each run clones everything from scratch, which takes about 5 minutes.
+   and click **Run workflow**. Each run clones everything from scratch, which takes a minute or two.
    Nothing is kept between runs.
 
 **New repos show up by themselves, but only for a while.** `STATS_CONFIG` is a snapshot of your repos

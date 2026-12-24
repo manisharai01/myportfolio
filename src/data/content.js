@@ -23,14 +23,18 @@ export const PROFILE = {
 }
 
 const fmt = (n) => n.toLocaleString('en-IN')
+const shareOf = (s, lang) => `${Math.round((s.langs.find((l) => l.name === lang)?.share ?? 0) * 100)}%`
 
-/** The tape under the hero. `s` is the live git stats (useSignal()). */
+/**
+ * The tape under the hero. `s` is the live git stats (useSignal()).
+ * Counts that git can't give are typed here with the month they were taken: update both together.
+ */
 export const ticker = (s) => [
   { k: 'Commits', v: fmt(s.commits), d: 'up' },
-  { k: 'PRs merged', v: '230+', d: 'up' },
+  { k: 'PRs merged', v: '230+', d: 'up', asOf: 'Nov 2026' },
   { k: 'Repositories', v: String(s.repos) },
   { k: 'Endpoints in one API', v: '222' },
-  { k: 'Automated tests', v: '1,300+', d: 'up' },
+  { k: 'Automated tests', v: '1,300+', d: 'up', asOf: 'Nov 2026' },
   { k: 'Live store apps', v: '2' },
   { k: 'Active days', v: String(s.activeDays) },
   { k: 'Peak hour', v: `${String(s.peakHour).padStart(2, '0')}:00 IST` },
@@ -381,8 +385,9 @@ export const CERTS = ['TCS — Cybersecurity', 'Vodafone Idea — AI Design', 'Y
 
 /* ------------------------------------------------------------------ */
 /*  Toolbelt — `where` powers the hover cross-reference                */
+/*  `s` is the live git stats, as for the tape                         */
 /* ------------------------------------------------------------------ */
-export const TOOLBELT = [
+export const toolbelt = (s) => [
   {
     group: 'Mobile',
     items: [
@@ -427,7 +432,7 @@ export const TOOLBELT = [
   {
     group: 'Web',
     items: [
-      { n: 'TypeScript', where: '76% of the code I commit' },
+      { n: 'TypeScript', where: `${shareOf(s, 'TypeScript')} of the code I commit` },
       { n: 'React', where: 'Admin consoles · dashboards' },
       { n: 'Redux', where: 'TFM console' },
       { n: 'Ant Design', where: 'EquiEbook admin' },

@@ -47,6 +47,16 @@ describe('the built page', atOnce, () => {
     await close()
   })
 
+  test('sentences about the stats follow the published ones', async () => {
+    const live = { ...baked, updatedAt: '2099-01-01T00:00:00.000Z', first: '2025-03-04', dows: [10, 10, 10, 10, 10, 1, 4], langs: [{ name: 'TypeScript', share: 0.504 }, { name: 'Dart', share: 0.496 }] }
+    const { page, problems, close } = await open(browser, site.url, { live })
+    await page.locator('#signal', { hasText: 'Every square is a day since March 2025' }).waitFor()
+    assert.match(await page.locator('#signal').textContent(), /Busiest on Mondays · Saturdays mostly rest · Sundays are quieter/)
+    assert.match(await page.locator('#toolbelt').textContent(), /50% of the code I commit/)
+    assert.deepEqual(problems, [])
+    await close()
+  })
+
   test('the security policy blocks everything but the site itself and its stats', async () => {
     const { page, problems, close } = await open(browser, site.url)
     assert.deepEqual(problems, [])

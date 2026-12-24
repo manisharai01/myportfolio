@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { TOOLBELT } from '../data/content'
+import { toolbelt } from '../data/content'
+import { useSignal } from '../lib/signal'
 import { Reveal, SectionHead } from './ui/Primitives.jsx'
 import './Toolbelt.css'
 
@@ -15,6 +16,7 @@ function place(btn) {
 }
 
 export default function Toolbelt() {
+  const signal = useSignal()
   const [hot, setHot] = useState(null)
   // A tap fires focus and then click; without knowing it was a tap, focus would show
   // the tooltip and the click would immediately toggle it off again.
@@ -35,7 +37,7 @@ export default function Toolbelt() {
       <div className="container">
         <SectionHead label="— Toolbelt" title={['Tools I', 'reach for']} aside="Not a logo wall — hover (or tap) anything to see where I actually used it." />
         <div className="tb">
-          {TOOLBELT.map((g, gi) => (
+          {toolbelt(signal).map((g, gi) => (
             <Reveal key={g.group} className="tb__row" delay={gi * 0.03}>
               <p className="tb__group mono">
                 <span>{String(gi + 1).padStart(2, '0')}</span> {g.group}

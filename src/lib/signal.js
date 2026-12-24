@@ -22,6 +22,8 @@ export const fmtDay = (iso) => {
   const [y, m, d] = iso.split('-').map(Number)
   return `${d} ${MONTHS[m - 1]} ${y}`
 }
+/** '2026-11-25' → 'November 2026' */
+export const fmtMonth = (iso) => new Date(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 let current = derive(baked)
 const subs = new Set()

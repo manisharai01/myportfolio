@@ -9,6 +9,7 @@ export default function Ticker({ items, className = '' }) {
           <span className="tk__k">{it.k}</span>
           <span className="tk__v">{it.v}</span>
           {it.d === 'up' && <span className="tk__up">▲</span>}
+          {it.asOf && <span className="tk__k">as of {it.asOf}</span>}
           {it.live && <span className="live-dot live-dot--volt" />}
           <span className="tk__sep">/</span>
         </span>

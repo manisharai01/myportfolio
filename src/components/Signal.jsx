@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { fmtDay, useSignal } from '../lib/signal'
+import { fmtDay, fmtMonth, useSignal } from '../lib/signal'
 import { Counter, Reveal, SectionHead } from './ui/Primitives.jsx'
 import './Signal.css'
 
@@ -215,6 +215,8 @@ function Week() {
   const inView = useInView(ref, { once: true, margin: '0px 0px -10% 0px' })
   const max = Math.max(...signal.dows)
   const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  const weekday = signal.dows.slice(0, 5).reduce((a, b) => a + b) / 5
+  const pace = (n) => (n >= weekday / 2 ? 'stay busy' : n >= weekday / 4 ? 'are quieter' : 'mostly rest')
   return (
     <figure className="panel week" ref={ref}>
       <figcaption>
@@ -238,7 +240,7 @@ function Week() {
         ))}
       </div>
       <p className="mono panel__foot">
-        Busiest on {['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'][signal.dows.indexOf(Math.max(...signal.dows))]} · Saturdays stay busy · Sundays mostly rest
+        Busiest on {['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'][signal.dows.indexOf(max)]} · Saturdays {pace(signal.dows[5])} · Sundays {pace(signal.dows[6])}
       </p>
     </figure>
   )
@@ -293,7 +295,7 @@ export default function Signal() {
         <SectionHead
           label="02 — Signal"
           title={[signal.commits.toLocaleString('en-IN'), 'commits later']}
-          aside={`Every square is a day since February 2025 — pulled straight from git across ${signal.repos} repositories, work and personal. No estimates.`}
+          aside={`Every square is a day since ${fmtMonth(signal.first)} — pulled straight from git across ${signal.repos} repositories, work and personal. No estimates.`}
         />
         <div className="signal__stats">
           {[
