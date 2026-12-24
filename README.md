@@ -74,7 +74,7 @@ Components only render it.
 `signal.json` contains only aggregates: daily counts, hours, weekdays and language shares.
 No repository names, commit messages or paths are included.
 
-1. **Collect.** Every hour, GitHub Actions (`.github/workflows/stats.yml`) reads your repos with
+1. **Collect.** Once a day, GitHub Actions (`.github/workflows/stats.yml`) reads your repos with
    read-only `git log`. No PC has to be on.
 2. **Publish.** If the numbers changed, just `signal.json` is pushed to the `stats` branch.
 3. **Show.** On load, the page fetches `signal.json` from the `stats` branch and swaps it in if it
@@ -103,17 +103,20 @@ No repository names, commit messages or paths are included.
    expired) without printing anything private.
 4. **Run it once.** Open
    [Actions → Refresh git stats](https://github.com/manisharai01/myportfolio/actions/workflows/stats.yml)
-   and click **Run workflow**. The first run clones everything (about 5 minutes); later runs take
-   1–2 minutes.
+   and click **Run workflow**. Each run clones everything from scratch, which takes about 5 minutes.
+   Nothing is kept between runs.
 
-**New repos need nothing from you.** `STATS_CONFIG` is a snapshot of your repos from the day you
-built it. On every run the job also checks your GitHub activity for repos you've pushed to since,
-then reads those too. That covers a new repo, or a work repo you've just started on. They usually
-show up within the hour; GitHub's activity feed can lag by a few hours.
+**New repos show up by themselves, but only for a while.** `STATS_CONFIG` is a snapshot of your repos
+from the day you built it. On every run the job also checks your GitHub activity for repos you've
+pushed to since, then reads those too. GitHub's activity only goes back 30 days, so a repo that isn't
+in `STATS_CONFIG` drops out of the totals about a month after your last push there.
 
-Re-run step 2 and update `STATS_CONFIG` only to change what counts. For example, after you add a
-folder to `exclude` in `scripts/stats.config.json`, the rebuilt secret lists that repo under `skip`
-and the job leaves it out even when you push to it.
+Re-run step 2 and update `STATS_CONFIG`:
+- when a run warns that some repos aren't in it (the warning says how many, not which)
+- to change what counts
+
+For example, after you add a folder to `exclude` in `scripts/stats.config.json`, the rebuilt secret
+lists that repo under `skip` and the job leaves it out even when you push to it.
 
 How the secret is used:
 - **No npm packages in the job.** The token is only used by a job that installs nothing from npm.

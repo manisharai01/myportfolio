@@ -19,10 +19,11 @@
  *
  * Read-only: runs only `git remote`, `git ls-remote` and `git log` in your repos.
  *
- * New repos don't need a re-run: the job also reads repos you push to that the secret doesn't
- * list (cloud-stats.mjs). Re-run it, and update the secret, when you change what counts: an
- * `exclude` or `excludeFromLoc` entry, or to carry commits GitHub can't see (deleted branches,
- * unpushed work) that you've made since.
+ * Re-run it, and update the secret:
+ *   - when the job warns about repos that aren't in the secret. It reads repos you push to by
+ *     itself (cloud-stats.mjs), but only for about 30 days after your last push there
+ *   - when you change what counts: an `exclude` or `excludeFromLoc` entry
+ *   - to carry commits GitHub can't see (deleted branches, unpushed work) that you've made since
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'

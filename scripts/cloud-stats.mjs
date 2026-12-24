@@ -10,9 +10,10 @@
  * activity), so a new repo shows up without rebuilding the secret. See "Repos STATS_CONFIG
  * doesn't list" below.
  *
- * Keeps a blobless bare clone of each repo in ~/stats-repos (cached between runs), downloads
- * just the file versions your own commits touched (one batch per repo), then runs
- * collect-stats.mjs over the clones into .signal/signal.json for publish-stats.mjs.
+ * Makes a blobless bare clone of each repo in ~/stats-repos, downloads just the file versions
+ * your own commits touched (one batch per repo), then runs collect-stats.mjs over the clones
+ * into .signal/signal.json for publish-stats.mjs. The clones go when the job's machine does:
+ * nothing is kept between runs.
  *
  * This repo is public, so its Actions logs are too: repos are only ever named by number
  * (.signal/cloud-repos.txt on your PC says which is which), and every name, URL and
@@ -42,7 +43,7 @@ const cfgFile = join(root, '.signal', 'STATS_CONFIG.json')
 const token = process.env.STATS_TOKEN
 const raw = process.env.STATS_CONFIG || (LOCAL && existsSync(cfgFile) ? readFileSync(cfgFile, 'utf8') : '')
 if ((!token && !LOCAL) || !raw) {
-  // not set up yet: skip quietly rather than fail (and email you) every hour
+  // not set up yet: skip quietly rather than fail (and email you) every day
   console.log('::notice::Skipped: add the STATS_TOKEN and STATS_CONFIG repository secrets to turn this on (README → "Git stats").')
   process.exit(0)
 }
@@ -99,8 +100,8 @@ mkdirSync(base, { recursive: true })
 // ---- Repos STATS_CONFIG doesn't list ------------------------------------------------------------
 // The secret is a snapshot of your repos from the day it was built. Repos you've pushed to since
 // (a new repo, or a work repo you've just started on) come from your GitHub activity instead, so
-// the stats never wait for you to rebuild the secret. They're remembered next to the clones, so
-// they stay counted after your pushes there drop out of GitHub's 90-day activity feed.
+// they count before you rebuild the secret. GitHub's activity only goes back 30 days (and 300
+// events) and nothing is kept between runs, so while there are any, the job asks for a rebuild.
 //
 // Left alone: repos in the secret's `skip` (folders you excluded on your PC). A secret built before
 // `skip` existed doesn't have it, so with one of those, your own repos that already existed when
@@ -108,7 +109,6 @@ mkdirSync(base, { recursive: true })
 const BUILT_WITHOUT_SKIP = Date.parse('2026-11-28T06:08:51Z') // when the last such secret was built
 const listed = new Set(cfg.repos.map((r) => r.repo.toLowerCase()))
 const skip = new Set((cfg.skip ?? []).map((s) => s.toLowerCase()))
-const foundFile = join(base, 'found.json')
 
 const api = async (path) => {
   for (let attempt = 1; ; attempt++) {
@@ -161,41 +161,39 @@ async function reposYouPushed() {
   return out
 }
 
-let remembered = []
-try {
-  remembered = JSON.parse(readFileSync(foundFile, 'utf8')).filter((r) => typeof r?.repo === 'string' && (r.kind === 'work' || r.kind === 'personal'))
-} catch {}
-let active = []
+let found = []
 if (token) {
   try {
-    active = await reposYouPushed()
+    found = await reposYouPushed()
   } catch (e) {
-    console.log(`::warning::Couldn't read your GitHub activity (${e.message}), so only repos found on earlier runs are added.`)
+    console.log(`::warning::Couldn't read your GitHub activity (${e.message}), so only the repos in STATS_CONFIG are counted.`)
   }
 }
-const found = new Map()
-for (const r of [...remembered, ...active]) {
-  const k = r.repo.toLowerCase()
-  if (!listed.has(k) && !skip.has(k)) found.set(k, r)
-}
-for (const r of found.values()) [r.repo, ...r.repo.split('/')].forEach(mask)
+for (const r of found) [r.repo, ...r.repo.split('/')].forEach(mask)
 
 const repos = []
 const broken = []
-const keep = [] // found repos that could be read, remembered for the next runs
+let unlisted = 0 // found repos that could be read
 const t0 = Date.now()
 const all = [
   ...cfg.repos.map((r, i) => ({ ...r, label: `repo #${i + 1} (${r.kind})` })),
-  ...[...found.values()].map((r, i) => ({ repo: r.repo, name: r.repo, kind: r.kind, label: `new repo #${i + 1} (${r.kind})`, found: true })),
+  ...found.map((r, i) => ({ repo: r.repo, name: r.repo, kind: r.kind, label: `new repo #${i + 1} (${r.kind})`, found: true })),
 ]
 for (const r of all) {
   const n = r.label
   const dir = join(base, createHash('sha1').update(r.repo.toLowerCase()).digest('hex').slice(0, 16) + '.git')
   const isSelf = r.repo.toLowerCase() === self
-  const cached = existsSync(join(dir, 'HEAD'))
+  const cached = existsSync(join(dir, 'HEAD')) // only on your PC, when STATS_REPOS_DIR is reused
+  const clone = () => git(['clone', '--quiet', '--bare', '--filter=blob:none', `https://github.com/${r.repo}.git`, dir])
   try {
     if (cached) git(['-C', dir, 'fetch', '--quiet', '--prune', '--tags', 'origin', '+refs/heads/*:refs/heads/*'])
-    else git(['clone', '--quiet', '--bare', '--filter=blob:none', `https://github.com/${r.repo}.git`, dir])
+    else {
+      try {
+        clone()
+      } catch {
+        clone() // once more: there's no earlier copy to fall back on
+      }
+    }
   } catch {
     if (r.found && !cached) {
       // you can push there but the token can't read it (another account, or an org's SSO): skip it
@@ -227,9 +225,8 @@ for (const r of all) {
     console.log(`::warning::Couldn't batch-download files for ${n}; its line counts will be slower.`)
   }
   repos.push({ path: dir, name: r.name, kind: r.kind, self: isSelf })
-  if (r.found) keep.push({ repo: r.repo, kind: r.kind })
+  if (r.found) unlisted++
 }
-writeFileSync(foundFile, JSON.stringify(keep))
 
 // Never publish numbers that silently leave a repo out.
 if (broken.length && broken.length === cfg.repos.length) {
@@ -254,6 +251,10 @@ try {
   fail(`Counting failed: ${String(e.stderr || '').trim().split('\n').pop() || 'unknown error'}`)
 }
 
+if (unlisted) {
+  console.log(`::warning::${unlisted} repo(s) you've pushed to aren't in STATS_CONFIG. They count for now, but drop out about 30 days after your last push there. To keep them, run \`npm run stats:cloud-config\` on your PC and update the secret.`)
+}
+
 // mark who published it, so the PC task (if still installed) knows to stand down
 const s = JSON.parse(readFileSync(out, 'utf8'))
 if (!LOCAL) {
@@ -261,6 +262,6 @@ if (!LOCAL) {
   writeFileSync(out, JSON.stringify(s) + '\n')
 }
 console.log(
-  `Read ${repos.length} repos${keep.length ? ` (${keep.length} found from your pushes)` : ''} in ${Math.round((Date.now() - t0) / 1000)}s · ${s.commits.toLocaleString('en-IN')} commits · last ${s.last}`
+  `Read ${repos.length} repos${unlisted ? ` (${unlisted} found from your pushes)` : ''} in ${Math.round((Date.now() - t0) / 1000)}s · ${s.commits.toLocaleString('en-IN')} commits · last ${s.last}`
 )
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'ready=true\n') // lets the publish step run

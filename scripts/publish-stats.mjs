@@ -16,7 +16,7 @@
  *   npm run stats:publish -- --force      publish even if the commit count dropped a lot
  *   node scripts/publish-stats.mjs --from <file>   publish a file collected elsewhere (cloud-stats.mjs)
  *
- * Runs hourly on GitHub Actions (.github/workflows/stats.yml), or on your PC through
+ * Runs daily on GitHub Actions (.github/workflows/stats.yml), or hourly on your PC through
  * Windows Task Scheduler (npm run stats:schedule). Every run appends one line to .signal/refresh.log.
  */
 import { execFileSync } from 'node:child_process'

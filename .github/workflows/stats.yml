@@ -1,11 +1,11 @@
 name: Refresh git stats
 
-# Hourly on GitHub's servers, so no PC has to be on: reads your repos with the STATS_TOKEN
+# Daily on GitHub's servers, so no PC has to be on: reads your repos with the STATS_TOKEN
 # secret and publishes signal.json to the `stats` branch, which the site fetches on every
 # visit. Setup: README → "Git stats".
 on:
   schedule:
-    - cron: '17 * * * *' # GitHub may start scheduled runs a few minutes late
+    - cron: '17 20 * * *' # 01:47 IST; GitHub may start scheduled runs late
   workflow_dispatch:
 
 permissions:
@@ -29,17 +29,8 @@ jobs:
           node-version: 22
           package-manager-cache: false # nothing to install here
 
-      - id: day
-        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
-
-      # blobless clones of your repos, kept between runs so each run only fetches what's new
-      - uses: actions/cache@v6
-        with:
-          path: ~/stats-repos
-          key: stats-repos-${{ steps.day.outputs.day }}
-          restore-keys: stats-repos-
-
       # No npm install anywhere in this job, so no third-party package ever runs next to the token.
+      # Every run clones from scratch; keep caching out of this workflow.
       - name: Read your repos
         id: read
         env:

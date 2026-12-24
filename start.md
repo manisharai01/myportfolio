@@ -11,7 +11,7 @@ Manisha Rai's personal portfolio site (React 18 + Vite 5), deployed to GitHub Pa
   ```
 - Config: the site itself needs no `.env` or env vars.
   - Local stats scripts (`npm run stats*`) need `scripts\stats.config.json`. It is git-ignored, so it won't exist on a fresh clone. The file layout is described at the top of `scripts\collect-stats.mjs`.
-  - GitHub Actions secrets for the hourly stats job: `STATS_TOKEN`, `STATS_CONFIG` (setup steps: README, section "Git stats").
+  - GitHub Actions secrets for the daily stats job: `STATS_TOKEN`, `STATS_CONFIG` (setup steps: README, section "Git stats").
 
 ## Start it
 ```powershell
@@ -40,5 +40,5 @@ There are no test or lint scripts.
 ## If it doesn't start
 - **Port 5173 is busy** (for example, another Vite app is running). Vite moves to the next free port, so use the URL printed in the terminal.
 - **`npm run stats`, `stats:publish` or `stats:cloud-config` fail on a fresh clone.** `scripts\stats.config.json` is missing; recreate it using the layout at the top of `scripts\collect-stats.mjs`. `dev` and `build` don't need it.
-- **The live site's git stats stopped updating.** The hourly "Refresh git stats" workflow is failing, usually because `STATS_TOKEN` expired. Make a new token and replace the secret (README, "Git stats").
+- **The live site's git stats stopped updating.** The daily "Refresh git stats" workflow is failing, usually because `STATS_TOKEN` expired. Make a new token and replace the secret (README, "Git stats").
 - **`stats:publish` says "not published: commits fell…"** It refuses when the count drops by more than 10%. If the drop is real, run `npm run stats:publish -- --force`.
