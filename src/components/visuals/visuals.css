@@ -46,6 +46,7 @@
 .pause:hover { color: var(--bone); }
 .pause svg { width: 9px; height: 9px; fill: currentColor; }
 .screen__bar .pause { margin: 0 -7px 0 -8px; } /* spaced by its icon, not its box */
+.screen__bar .pause:focus-visible { outline-offset: -1px; } /* the window would cut off a wider ring */
 .phone-stage__pause { position: absolute; top: 6px; right: 6px; z-index: 1; }
 .demos-paused :is(.vis, .pv) *,
 .demos-paused :is(.vis, .pv) *::before,
