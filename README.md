@@ -118,8 +118,10 @@ No repository names, commit messages or paths are included.
 
 **New repos show up by themselves, but only for a while.** `STATS_CONFIG` is a snapshot of your repos
 from the day you built it. On every run the job also checks your GitHub activity for repos you've
-pushed to since, then reads those too. GitHub's activity only goes back 30 days, so a repo that isn't
-in `STATS_CONFIG` drops out of the totals about a month after your last push there.
+pushed to since, then reads those too. Two limits:
+- A private repo only counts once its owner's token covers it, so add new ones to the token.
+- GitHub's activity only goes back 30 days, so a repo that isn't in `STATS_CONFIG` drops out of the
+  totals about a month after your last push there.
 
 Re-run step 2 and update `STATS_CONFIG`:
 - when a run warns that some repos aren't in it (the warning says how many, not which)
