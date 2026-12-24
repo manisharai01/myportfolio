@@ -56,7 +56,7 @@ const hours = Array(24).fill(0)
 const dows = Array(7).fill(0) // Mon..Sun
 const langs = {}
 const touched = { work: new Set(), personal: new Set() }
-let commits = 0, merges = 0, work = 0, outside = 0, weekend = 0, added = 0
+let commits = 0, merges = 0, work = 0, outside = 0, weekend = 0
 let first = null, last = null
 
 function count({ hash, merge, iso, kind, name, loc }) {
@@ -75,10 +75,7 @@ function count({ hash, merge, iso, kind, name, loc }) {
   if (dow >= 5) weekend++
   if (!first || day < first) first = day
   if (!last || day > last) last = day
-  for (const [lang, n] of Object.entries(loc ?? {})) {
-    langs[lang] = (langs[lang] || 0) + n
-    if (kind === 'work') added += n
-  }
+  for (const [lang, n] of Object.entries(loc ?? {})) langs[lang] = (langs[lang] || 0) + n
 }
 
 for (const [i, r] of repos.entries()) {
@@ -150,7 +147,6 @@ const result = {
   bestStreak: best,
   outsideShare: +(outside / commits).toFixed(3),
   weekendShare: +(weekend / commits).toFixed(3),
-  workLinesAdded: added,
   hours,
   dows,
   langs: langMix,

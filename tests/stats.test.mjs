@@ -65,4 +65,6 @@ test('collect-stats counts a real repository', () => {
   assert.equal(s.hours[20], 1)
   assert.deepEqual(s.dows, [1, 1, 0, 0, 0, 1, 0])
   assert.deepEqual(s.langs, [{ name: 'TypeScript', share: 0.75 }, { name: 'Python', share: 0.25 }])
+  // this file is published, so nothing else may slip in
+  assert.deepEqual(Object.keys(s), ['generated', 'updatedAt', 'start', 'first', 'last', 'commits', 'nonMerge', 'merges', 'workCommits', 'reposWork', 'reposPersonal', 'activeDays', 'bestStreak', 'outsideShare', 'weekendShare', 'hours', 'dows', 'langs', 'series'])
 })
