@@ -130,6 +130,8 @@ lists that repo under `skip` and the job leaves it out even when you push to it.
 
 How the secrets are used:
 - **No npm packages in the job.** The tokens are only used by a job that installs nothing from npm.
+- **Reading and publishing are separate jobs.** The one with the tokens can't write to this repo. It
+  hands over `signal.json`, and a second job without the tokens pushes it.
 - **The job only reads.** It clones your repos and asks GitHub's API who you are, what you've
   pushed to recently and when your repos were created. Each token is sent only for its own owner's
   repos.
