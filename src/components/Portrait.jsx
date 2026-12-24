@@ -33,6 +33,7 @@ export default function Portrait({ step = 6, className = '' }) {
       if (!img.complete || !img.naturalWidth) return
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight
+      if (wrap.clientWidth < step) return // hidden, or gone from the page: the halving below would never end
       cssW = wrap.clientWidth
       cssH = Math.round(cssW * (sh / sw))
       canvas.width = Math.round(cssW * dpr)

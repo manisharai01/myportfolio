@@ -303,11 +303,21 @@ export default function Preloader() {
       ctx.fill(hot)
 
       if (te >= 1) return finish()
-      raf = requestAnimationFrame(frame)
+      raf = requestAnimationFrame(safeFrame)
+    }
+    // React can't see an error in here, and the curtain would stay down: hand it to the boundary
+    const safeFrame = (now) => {
+      try {
+        frame(now)
+      } catch (e) {
+        setOpen(() => {
+          throw e
+        })
+      }
     }
 
     layout()
-    raf = requestAnimationFrame(frame)
+    raf = requestAnimationFrame(safeFrame)
     const onResize = () => {
       layout()
       if (phase !== 'count') raster('MR')

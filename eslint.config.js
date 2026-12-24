@@ -24,4 +24,8 @@ export default [
     files: ['scripts/**', 'tests/**', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: ['tests/page/**'], // these also hold code that runs in the page
+    languageOptions: { globals: globals.browser },
+  },
 ]

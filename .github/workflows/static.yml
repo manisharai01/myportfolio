@@ -16,6 +16,7 @@ concurrency:
 jobs:
   # Runs npm packages, so it can't publish or write anything.
   build:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -60,6 +61,7 @@ jobs:
   deploy:
     needs: build
     if: github.event_name != 'pull_request'
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

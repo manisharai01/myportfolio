@@ -36,8 +36,9 @@ export async function launch() {
 /**
  * Opens the page and collects anything that went wrong.
  * live: what the published stats URL answers (null: offline). init: script to run before the page's own.
+ * before: called with the page before it loads.
  */
-export async function open(browser, url, { live = null, init, ...context } = {}) {
+export async function open(browser, url, { live = null, init, before, waitUntil = 'networkidle', ...context } = {}) {
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 }, ...context })
   const page = await ctx.newPage()
   const problems = []
@@ -53,6 +54,7 @@ export async function open(browser, url, { live = null, init, ...context } = {})
     return live === null ? route.abort() : route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'text/plain', body: typeof live === 'string' ? live : JSON.stringify(live) })
   })
   if (init) await page.addInitScript(init)
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await before?.(page)
+  await page.goto(url, { waitUntil })
   return { page, problems, close: () => ctx.close() }
 }

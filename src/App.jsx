@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
 import { MotionConfig, motion, useScroll, useSpring } from 'framer-motion'
+import { PROFILE } from './data/content'
+import { markReady } from './lib/boot'
 import { destroyLenis, initLenis } from './lib/scroll'
+import Boundary, { Fallback } from './components/Boundary.jsx'
 import Preloader from './components/Preloader.jsx'
 import Cursor from './components/Cursor.jsx'
 import Nav from './components/Nav.jsx'
@@ -21,6 +24,13 @@ function ScrollMeter() {
   return <motion.div className="scroll-meter" style={{ scaleX }} aria-hidden="true" />
 }
 
+// If these crash, undo what would leave the page covered, locked or without a pointer.
+const dropCurtain = () => {
+  document.documentElement.classList.remove('is-booting')
+  markReady()
+}
+const showPointer = () => document.documentElement.classList.remove('has-cursor')
+
 export default function App() {
   useEffect(() => {
     initLenis()
@@ -32,22 +42,50 @@ export default function App() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <Preloader />
-      <Cursor />
-      <Nav />
-      <ScrollMeter />
+      <Boundary onError={dropCurtain}>
+        <Preloader />
+      </Boundary>
+      <Boundary onError={showPointer}>
+        <Cursor />
+      </Boundary>
+      <Boundary>
+        <Nav />
+      </Boundary>
+      <Boundary>
+        <ScrollMeter />
+      </Boundary>
       <main id="main">
-        <Hero />
-        <About />
-        <Work />
-        <Signal />
-        <Journey />
-        <Toolbelt />
-        <Lab />
-        <Contact />
+        <Boundary fallback={<Fallback id="top" title={PROFILE.name} heading="h1" />}>
+          <Hero />
+        </Boundary>
+        <Boundary fallback={<Fallback id="about" title="About" />}>
+          <About />
+        </Boundary>
+        <Boundary fallback={<Fallback id="work" title="Selected work" />}>
+          <Work />
+        </Boundary>
+        <Boundary fallback={<Fallback id="signal" title="Signal" />}>
+          <Signal />
+        </Boundary>
+        <Boundary fallback={<Fallback id="journey" title="Journey" />}>
+          <Journey />
+        </Boundary>
+        <Boundary fallback={<Fallback id="toolbelt" title="Toolbelt" />}>
+          <Toolbelt />
+        </Boundary>
+        <Boundary fallback={<Fallback id="lab" title="Lab" />}>
+          <Lab />
+        </Boundary>
+        <Boundary fallback={<Fallback id="contact" title="Contact" />}>
+          <Contact />
+        </Boundary>
       </main>
-      <Footer />
-      <Toaster />
+      <Boundary fallback={<Fallback as="footer" title={PROFILE.name} />}>
+        <Footer />
+      </Boundary>
+      <Boundary>
+        <Toaster />
+      </Boundary>
       <div className="grain" aria-hidden="true" />
     </MotionConfig>
   )
