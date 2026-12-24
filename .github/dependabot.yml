@@ -1,0 +1,19 @@
+# Weekly update pull requests. Nothing merges by itself.
+version: 2
+updates:
+  # keeps the pinned commit SHAs in the workflows current
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
