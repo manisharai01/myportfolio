@@ -1,8 +1,8 @@
 # How to start myportfolio
-Manisha Rai's personal portfolio site (React 18 + Vite 5), deployed to GitHub Pages at https://manisharai01.github.io/myportfolio/.
+Manisha Rai's personal portfolio site (React 18 + Vite 6), deployed to GitHub Pages at https://manisharai01.github.io/myportfolio/.
 
 ## One-time setup
-- Node 22 + npm (the deploy workflow uses Node 22; Vite 5 needs Node 18 or 20+). Check with `node --version`.
+- Node 22 + npm (the deploy workflow uses Node 22; Vite 6 needs Node 18, 20 or 22+). Check with `node --version`.
 - Git (the stats scripts call `git`).
 - Install dependencies:
   ```powershell

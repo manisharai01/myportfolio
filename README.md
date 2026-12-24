@@ -163,7 +163,7 @@ with `--force` if the drop is real.
 
 ## Tech Stack
 
-- React 18 + Vite 5
+- React 18 + Vite 6
 - Framer Motion and Lenis
 - Raw WebGL2
 - Fonts from Fontsource: Anybody, Hanken Grotesk, Martian Mono, Fraunces
