@@ -43,3 +43,13 @@ test('newer published stats replace the bundled ones', async () => {
   assert.deepEqual(problems, [])
   await close()
 })
+
+test('malformed published stats are ignored', async () => {
+  const { langs: _langs, ...noLangs } = { ...baked, commits: 9999, updatedAt: '2099-01-01T00:00:00.000Z' }
+  for (const live of [noLangs, { ...noLangs, langs: 'x' }, 'not json', 'null']) {
+    const { page, problems, close } = await open(browser, site.url, { live })
+    assert.match(await page.locator('#signal').innerText(), new RegExp(shown(baked.commits)))
+    assert.deepEqual(problems, [])
+    await close()
+  }
+})

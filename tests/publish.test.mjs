@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, beforeEach, test } from 'node:test'
-import { git, gitEnv } from './helpers.mjs'
+import { copyScripts, git, gitEnv } from './helpers.mjs'
 
 // publish-stats.mjs run for real, against a throwaway origin
 const tmp = mkdtempSync(join(tmpdir(), 'publish-test-'))
@@ -19,7 +19,7 @@ beforeEach(() => {
   git(tmp, 'init', '-q', '--bare', origin)
   git(tmp, 'init', '-q', work)
   git(work, 'remote', 'add', 'origin', origin)
-  cpSync('scripts', join(work, 'scripts'), { recursive: true, filter: (f) => !f.endsWith('stats.config.json') })
+  copyScripts(work)
   mkdirSync(join(work, '.signal'))
 })
 const publish = (stats, ...args) => {
@@ -56,5 +56,16 @@ test('refuses a drop of more than 10%, unless forced', () => {
 test('--dry-run pushes nothing', () => {
   publish(good)
   assert.equal(publish({ ...good, commits: good.commits + 5 }, '--dry-run').status, 0)
+  assert.equal(versions(), 1)
+})
+
+test('refuses incomplete or malformed stats', () => {
+  publish(good)
+  const { langs: _langs, ...noLangs } = good
+  for (const bad of ['', 'not json', 'null', noLangs, { ...good, hours: [1] }]) {
+    const r = publish(bad, '--force')
+    assert.equal(r.status, 1)
+    assert.match(r.stdout, /not published: the new stats are incomplete or malformed/)
+  }
   assert.equal(versions(), 1)
 })

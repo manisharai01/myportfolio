@@ -1,14 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { validSignal } from './src/lib/signal-check.js'
 
-/** Fills {{commits}} / {{repos}} in index.html's meta tags from the bundled git stats. */
+/**
+ * Fills {{commits}} / {{repos}} in index.html's meta tags from the bundled git stats, and stops the
+ * build if those are malformed: the page would crash on them for everyone.
+ */
 const gitStatsInHtml = {
   name: 'git-stats-in-html',
   transformIndexHtml: {
     order: 'pre',
     handler(html) {
       const s = JSON.parse(readFileSync(new URL('./src/data/signal.json', import.meta.url), 'utf8'))
+      if (!validSignal(s)) throw new Error('src/data/signal.json is incomplete or malformed. Restore it from git, or run: npm run stats:bake')
       return html
         .replaceAll('{{commits}}', `${(Math.floor(s.commits / 100) * 100).toLocaleString('en-IN')}+`)
         .replaceAll('{{repos}}', String(s.reposWork + s.reposPersonal))

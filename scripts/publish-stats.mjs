@@ -23,6 +23,7 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { validSignal } from '../src/lib/signal-check.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..')
@@ -98,7 +99,14 @@ if (!FROM) {
     process.exit(1)
   }
 }
-const next = JSON.parse(readFileSync(source, 'utf8'))
+let next = null
+try {
+  next = JSON.parse(readFileSync(source, 'utf8'))
+} catch {}
+if (!validSignal(next)) {
+  log('not published: the new stats are incomplete or malformed')
+  process.exit(1)
+}
 const summary = `${next.commits.toLocaleString('en-IN')} commits · last ${next.last}`
 
 // 3. compare, then publish if it changed

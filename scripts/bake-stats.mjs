@@ -12,13 +12,11 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { stampOf, validSignal } from '../src/lib/signal-check.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const target = join(root, 'src', 'data', 'signal.json')
 const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'pipe'] })
-const stamp = (s) => Date.parse(s.updatedAt ?? s.generated)
-const usable = (s) =>
-  s && Number.isInteger(s.commits) && Array.isArray(s.series) && s.series.length > 0 && s.hours?.length === 24 && s.dows?.length === 7 && !Number.isNaN(stamp(s))
 
 let live
 try {
@@ -30,9 +28,9 @@ try {
 }
 
 const baked = JSON.parse(readFileSync(target, 'utf8'))
-if (!usable(live)) {
+if (!validSignal(live)) {
   console.log('bake-stats: published stats look malformed, keeping src/data/signal.json')
-} else if (stamp(live) > stamp(baked)) {
+} else if (!validSignal(baked) || stampOf(live) > stampOf(baked)) {
   writeFileSync(target, JSON.stringify(live) + '\n')
   console.log(`bake-stats: using published stats from ${live.updatedAt ?? live.generated} (${live.commits} commits, last ${live.last})`)
 } else {
