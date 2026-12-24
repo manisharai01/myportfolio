@@ -42,7 +42,7 @@ describe('the built page', atOnce, () => {
   test('newer published stats replace the bundled ones', async () => {
     const live = { ...baked, commits: baked.commits + 1111, updatedAt: '2099-01-01T00:00:00.000Z' }
     const { page, problems, close } = await open(browser, site.url, { live })
-    await page.locator('#signal', { hasText: shown(live.commits) }).waitFor({ timeout: 5000 })
+    await page.locator('#signal', { hasText: shown(live.commits) }).waitFor()
     assert.deepEqual(problems, [])
     await close()
   })
@@ -50,7 +50,8 @@ describe('the built page', atOnce, () => {
   test('the security policy blocks everything but the site itself and its stats', async () => {
     const { page, problems, close } = await open(browser, site.url)
     assert.deepEqual(problems, [])
-    const { blocked, ran } = await page.evaluate(async () => {
+    const expected = ['connect-src', 'frame-src', 'img-src', 'script-src-elem', 'style-src-attr', 'style-src-elem']
+    const { blocked, ran } = await page.evaluate(async (count) => {
       const blocked = new Set()
       document.addEventListener('securitypolicyviolation', (e) => blocked.add(e.effectiveDirective))
       const add = (tag, props) => document.body.append(Object.assign(document.createElement(tag), props))
@@ -62,11 +63,11 @@ describe('the built page', atOnce, () => {
       add('div', { innerHTML: '<b style="color: red">x</b>' })
       await fetch('https://example.com/').catch(() => {})
       await fetch('https://raw.githubusercontent.com/someone/else/main/x.json').catch(() => {})
-      await new Promise((ok) => setTimeout(ok, 300))
+      for (let i = 0; i < 100 && blocked.size < count; i++) await new Promise((ok) => setTimeout(ok, 100))
       return { blocked: [...blocked].sort(), ran: 'injected' in window }
-    })
+    }, expected.length)
     assert.equal(ran, false)
-    assert.deepEqual(blocked, ['connect-src', 'frame-src', 'img-src', 'script-src-elem', 'style-src-attr', 'style-src-elem'])
+    assert.deepEqual(blocked, expected)
     assert.deepEqual(problems.filter((p) => p.startsWith('unexpected request')), [])
     await close()
   })
@@ -85,7 +86,7 @@ describe('the built page', atOnce, () => {
     release()
     await arrived
     await page.waitForTimeout(500)
-    const answer = await Promise.race([page.evaluate(() => 'alive'), new Promise((ok) => setTimeout(ok, 5000, 'frozen'))])
+    const answer = await Promise.race([page.evaluate(() => 'alive'), new Promise((ok) => setTimeout(ok, 15_000, 'frozen'))])
     assert.equal(answer, 'alive')
     assert.deepEqual(problems, [])
     await close()

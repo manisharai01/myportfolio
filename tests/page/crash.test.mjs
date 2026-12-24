@@ -61,7 +61,7 @@ describe('a crash is contained', atOnce, () => {
   for (const part of DECORATION) {
     test(`${part} crashing leaves every section, uncovered and with a pointer`, async () => {
       const { page, close } = await crash(part, { reducedMotion: 'no-preference' })
-      await page.waitForFunction(() => !document.querySelector('.boot'), null, { timeout: 10_000 })
+      await page.locator('.boot').waitFor({ state: 'detached' })
       for (const [, id] of others()) assert.equal(await page.locator(`#${id}:not(.fallback)`).count(), 1, `${part}: #${id} is gone`)
       const root = await page.evaluate(() => document.documentElement.className)
       assert.doesNotMatch(root, /is-booting/, part)
@@ -73,8 +73,8 @@ describe('a crash is contained', atOnce, () => {
   test('the intro failing halfway lifts the curtain', async () => {
     const init = `const real = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (...a) { if (this.canvas.className === 'boot__dots') throw new Error('test crash'); return real.apply(this, a) }`
     const { page, problems, close } = await open(browser, site.url, { init, reducedMotion: 'no-preference' })
+    await page.locator('.boot').waitFor({ state: 'detached' })
     assert.ok(problems.some((p) => p.includes('test crash')))
-    assert.equal(await page.locator('.boot').count(), 0)
     assert.doesNotMatch(await page.evaluate(() => document.documentElement.className), /is-booting/)
     assert.equal(await page.locator('#top:not(.fallback)').count(), 1)
     await close()

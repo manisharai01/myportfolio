@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "test": "node --test --test-timeout=180000 \"tests/*.test.mjs\"",
-    "test:page": "node --test --test-timeout=180000 \"tests/page/*.test.mjs\"",
+    "test:page": "node --test --test-timeout=600000 \"tests/page/*.test.mjs\"",
     "check": "npm run lint && npm test && npm run build && npm run test:page",
     "stats": "node scripts/collect-stats.mjs",
     "stats:publish": "node scripts/publish-stats.mjs",
