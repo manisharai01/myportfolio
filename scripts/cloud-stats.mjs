@@ -31,6 +31,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { authorArgs } from './stats-lib.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..')
@@ -117,7 +118,7 @@ function useTokens(names) {
 const git = (args, input) =>
   execFileSync('git', args, { env, input, encoding: 'utf8', maxBuffer: 1 << 30, timeout: 20 * 60_000, stdio: ['pipe', 'pipe', 'pipe'] })
 
-const MINE = ['--no-use-mailmap', '-i', '-F', ...[...cfg.names, ...cfg.emails].map((p) => `--author=${p}`)]
+const MINE = authorArgs(cfg)
 const self = (process.env.GITHUB_REPOSITORY || '').toLowerCase()
 const base = process.env.STATS_REPOS_DIR || join(homedir(), 'stats-repos')
 mkdirSync(base, { recursive: true })

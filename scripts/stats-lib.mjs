@@ -1,6 +1,7 @@
 /**
- * Shared by collect-stats.mjs and cloud-config.mjs, so the PC and the GitHub Actions job
- * agree on which repos, which commits and which lines count.
+ * Shared by collect-stats.mjs, cloud-config.mjs and cloud-stats.mjs, so the PC and the GitHub
+ * Actions job agree on which repos, which commits and which lines count. Node only: it runs next
+ * to the tokens, so it must not import npm packages.
  */
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'

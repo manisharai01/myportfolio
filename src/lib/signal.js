@@ -16,11 +16,11 @@ const derive = (s) => ({
   peakHour: s.hours.indexOf(Math.max(...s.hours)),
 })
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-/** '2026-11-25' → '25 Nov 2026' */
-export const fmtDay = (iso) => {
-  const [y, m, d] = iso.split('-').map(Number)
-  return `${d} ${MONTHS[m - 1]} ${y}`
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** '2026-11-25' (or its timestamp) → '25 Nov 2026' */
+export const fmtDay = (day) => {
+  const d = new Date(day)
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
 }
 /** '2026-11-25' → 'November 2026' */
 export const fmtMonth = (iso) => new Date(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })

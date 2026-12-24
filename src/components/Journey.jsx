@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
 import { CERTS, RELEASES } from '../data/content'
 import { useViewportKey } from '../lib/hooks'
-import { useSignal } from '../lib/signal'
+import { MONTHS, useSignal } from '../lib/signal'
 import { Reveal, SectionHead } from './ui/Primitives.jsx'
 import './Journey.css'
 
@@ -11,7 +11,6 @@ import './Journey.css'
 /* ------------------------------------------------------------------ */
 const T0 = { y: 2024, m: 5 } // Jun 2024 (0-based month)
 const PRE = 0.06 // the first 6% of the track stands in for 2022 → mid-2024
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const mIndex = (y, m) => (y - T0.y) * 12 + (m - T0.m)
 
 function useTrack() {

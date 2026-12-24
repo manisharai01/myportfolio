@@ -1,13 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { fmtDay, fmtMonth, useSignal } from '../lib/signal'
+import { MONTHS, fmtDay, fmtMonth, useSignal } from '../lib/signal'
 import { Counter, Reveal, SectionHead } from './ui/Primitives.jsx'
 import './Signal.css'
 
 const DAY = 86400000
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const level = (c) => (c === 0 ? 0 : c <= 2 ? 1 : c <= 5 ? 2 : c <= 9 ? 3 : 4)
-const fmtDate = (d) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
 
 function Heatmap() {
   const signal = useSignal()
@@ -56,7 +54,7 @@ function Heatmap() {
     setTip((p) =>
       p?.i === i && p.room === r.top
         ? p
-        : { i, x: r.left - host.left + r.width / 2, top: r.top - host.top, bottom: r.bottom - host.top, room: r.top, n: signal.series[i], d: fmtDate(new Date(start + i * DAY)) }
+        : { i, x: r.left - host.left + r.width / 2, top: r.top - host.top, bottom: r.bottom - host.top, room: r.top, n: signal.series[i], d: fmtDay(start + i * DAY) }
     )
   }
   // After a scroll (the page's or the strip's), a mouse's tip moves to the square now under the
