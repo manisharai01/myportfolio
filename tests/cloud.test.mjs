@@ -46,7 +46,8 @@ test('the GitHub job counts what this PC counts', () => {
   writeFileSync(join(site, 'scripts', 'stats.config.json'), JSON.stringify({ roots, names: ['Test Me'], emails: ['me@example.com'] }))
   // without PowerShell, cloud-config.mjs can't put the test's secret on your clipboard
   const PATH = process.env.PATH.split(delimiter).filter((d) => !/powershell/i.test(d)).join(delimiter)
-  const env = { ...gitEnv, PATH, GIT_CONFIG_GLOBAL: settings, RUNNER_TEMP: tmp, STATS_REPOS_DIR: join(tmp, 'clones'), STATS_CONFIG: '', STATS_TOKENS: '', STATS_TOKEN: '' }
+  const job = { GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: '', GITHUB_OUTPUT: '', RUNNER_TEMP: tmp, STATS_CONFIG: '', STATS_TOKENS: '', STATS_TOKEN: '' } // as on GitHub, wherever this runs
+  const env = { ...gitEnv, ...job, PATH, GIT_CONFIG_GLOBAL: settings, STATS_REPOS_DIR: join(tmp, 'clones') }
   const run = (script, ...args) => execFileSync(process.execPath, [join(site, 'scripts', script), ...args], { encoding: 'utf8', env, stdio: 'pipe' })
   const totals = (file) => {
     const { generated: _day, updatedAt: _moment, ...rest } = JSON.parse(readFileSync(file, 'utf8'))
@@ -64,5 +65,8 @@ test('the GitHub job counts what this PC counts', () => {
   const log = run('cloud-stats.mjs', '--local')
   assert.match(log, /^::notice::1 commit\(s\) have your name but/m)
   assert.deepEqual(totals(join(site, '.signal', 'signal.cloud-test.json')), pc)
-  assert.doesNotMatch(log, /acme|app\b|example\.com|Test Me/, 'the job’s log is public')
+  // The job's log is public. GitHub takes the add-mask lines out of it and hides those words in the rest.
+  const masks = [...log.matchAll(/^::add-mask::(.*)$/gm)].map((m) => m[1])
+  assert.deepEqual([...new Set(masks)].sort(), ['Test Me', 'acme', 'acme/app', 'app', 'me@example.com'])
+  assert.doesNotMatch(log.replace(/^::add-mask::.*$/gm, ''), /acme|app\b|example\.com|Test Me/)
 })
