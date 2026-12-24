@@ -1,10 +1,14 @@
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { chromium } from 'playwright-core'
+import { LIVE_URL } from '../../src/lib/signal-check.js'
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' }
-export const LIVE_STATS = 'https://raw.githubusercontent.com/manisharai01/myportfolio/stats/signal.json'
+
+/** Every test has its own page, so a few can run at once. */
+export const atOnce = { concurrency: Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))) }
 
 /** Serves dist/ under /myportfolio/, like GitHub Pages. */
 export async function serve(dir = 'dist') {
@@ -44,10 +48,10 @@ export async function open(browser, url, { live = null, init, before, waitUntil 
   const problems = []
   page.on('pageerror', (e) => problems.push(`error: ${e.message}`))
   page.on('console', (m) => {
-    if (m.type() === 'error' && !(live === null && m.location().url === LIVE_STATS)) problems.push(`console: ${m.text()}`)
+    if (m.type() === 'error' && !(live === null && m.location().url === LIVE_URL)) problems.push(`console: ${m.text()}`)
   })
   await ctx.route((u) => u.origin !== new URL(url).origin, (route) => {
-    if (route.request().url() !== LIVE_STATS) {
+    if (route.request().url() !== LIVE_URL) {
       problems.push(`unexpected request: ${route.request().url()}`)
       return route.abort()
     }

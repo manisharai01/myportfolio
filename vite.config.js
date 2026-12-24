@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { validSignal } from './src/lib/signal-check.js'
+import { LIVE_URL, validSignal } from './src/lib/signal-check.js'
 
 /**
  * Fills {{commits}} / {{repos}} in index.html's meta tags from the bundled git stats, and stops the
@@ -37,8 +38,34 @@ const portableVariableFonts = {
   },
 }
 
+/**
+ * What the built page may load: its own files and the published stats, nothing else. To use
+ * another site's script, image, font or API, add that site here or browsers will block it.
+ * A <meta> tag because GitHub Pages can't send headers, and build only because the dev server
+ * relies on inline scripts and styles.
+ */
+const contentSecurityPolicy = {
+  name: 'content-security-policy',
+  apply: 'build',
+  transformIndexHtml() {
+    // Framer Motion's popLayout adds an empty <style>, then fills it from script
+    const emptyStyle = `'sha256-${createHash('sha256').update('').digest('base64')}'`
+    const content = [
+      "default-src 'none'",
+      "script-src 'self'",
+      `style-src 'self' ${emptyStyle}`,
+      "img-src 'self' data:",
+      "font-src 'self' data:",
+      `connect-src 'self' ${LIVE_URL}`,
+      "base-uri 'none'",
+      "form-action 'none'",
+    ].join('; ')
+    return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content }, injectTo: 'head-prepend' }]
+  },
+}
+
 export default defineConfig({
-  plugins: [portableVariableFonts, gitStatsInHtml, react()],
+  plugins: [portableVariableFonts, gitStatsInHtml, contentSecurityPolicy, react()],
   base: './',
   server: { port: 5173, open: true },
 })

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { build } from 'vite'
-import { launch, open, serve } from './browser.mjs'
+import { atOnce, launch, open, serve } from './browser.mjs'
 
 // The real page, built so that the part named in window.__crash throws when it renders.
 const SECTIONS = { Hero: 'top', About: 'about', Work: 'work', Signal: 'signal', Journey: 'journey', Toolbelt: 'toolbelt', Lab: 'lab', Contact: 'contact' }
@@ -43,8 +43,7 @@ after(async () => {
 const crash = (part, options) => open(browser, site.url, { init: `window.__crash = '${part}'`, ...options })
 const others = (part) => Object.entries(SECTIONS).filter(([name]) => name !== part)
 
-// each test has its own page, so a few can run at once
-describe('a crash is contained', { concurrency: 4 }, () => {
+describe('a crash is contained', atOnce, () => {
   for (const [part, id] of Object.entries(SECTIONS)) {
     test(`${part} crashing leaves the rest of the page and the contact links`, async () => {
       const { page, problems, close } = await crash(part)

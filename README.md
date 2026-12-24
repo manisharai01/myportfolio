@@ -52,6 +52,9 @@ npm run preview
 npm run check     # lint, tests, build, then the built page in your installed Chrome or Edge
 ```
 
+The built page may only load its own files and the published stats. To use another site's script, image,
+font or API, allow it in `vite.config.js` (`contentSecurityPolicy`), or browsers will block it.
+
 Pushing to `master` deploys to GitHub Pages via `.github/workflows/static.yml`, but only if the same
 checks pass. Pull requests run them too, without deploying.
 

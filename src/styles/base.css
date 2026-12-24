@@ -177,6 +177,10 @@ html.is-booting, html.is-booting body { overflow: hidden; }
 .sw { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
 .sw > span { display: inline-block; will-change: transform; }
 
+/* without JavaScript (index.html) */
+.noscript { max-width: 640px; margin: auto; padding: 48px 24px; font-family: system-ui, sans-serif; line-height: 1.6; }
+.noscript a { color: var(--signal); }
+
 /* stands in for a section that crashed */
 .fallback__title { margin-bottom: 18px; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 800; text-transform: uppercase; line-height: 1; }
 .fallback__links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 14px; }

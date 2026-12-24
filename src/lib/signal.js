@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import baked from '../data/signal.json'
-import { stampOf, validSignal } from './signal-check'
+import { LIVE_URL, stampOf, validSignal } from './signal-check'
 
 /**
  * Git stats behind the Signal section, hero, ticker, journey track and footer.
@@ -10,8 +10,6 @@ import { stampOf, validSignal } from './signal-check'
  * when it's newer, so new commits show up without a code change or a redeploy.
  * Offline, blocked or malformed: the snapshot stays. (The build refuses a malformed snapshot.)
  */
-const LIVE_URL = 'https://raw.githubusercontent.com/manisharai01/myportfolio/stats/signal.json'
-
 const derive = (s) => ({
   ...s,
   repos: s.reposWork + s.reposPersonal,
