@@ -49,9 +49,11 @@ npm install
 npm run dev       # http://localhost:5173
 npm run build     # production build in dist/
 npm run preview
+npm run check     # lint, tests, build, then the built page in your installed Chrome or Edge
 ```
 
-Pushing to `master` deploys to GitHub Pages via `.github/workflows/static.yml`.
+Pushing to `master` deploys to GitHub Pages via `.github/workflows/static.yml`, but only if the same
+checks pass. Pull requests run them too, without deploying.
 
 ## Editing content
 

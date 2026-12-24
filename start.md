@@ -27,15 +27,16 @@ To change the text on the site, edit `src\data\content.js`.
 |---|---|
 | Dev server | `npm run dev` |
 | Production build (to `dist\`) | `npm run build` |
+| Everything the deploy checks: lint, tests, build, built page | `npm run check` (needs Chrome or Edge installed) |
 | Serve the built `dist\` locally | `npm run preview` (prints its URL) |
-| Deploy | `git push origin master`. `.github/workflows/static.yml` builds and publishes to GitHub Pages. You can also go to GitHub, Actions, "Deploy to GitHub Pages", Run workflow |
+| Deploy | `git push origin master`. `.github/workflows/static.yml` checks, builds and publishes to GitHub Pages; if a check fails, the live site stays as it was. You can also go to GitHub, Actions, "Deploy to GitHub Pages", Run workflow |
 | Pull the latest published stats into `src\data\signal.json` | `npm run stats:bake` |
 | Rebuild `src\data\signal.json` from your local repos | `npm run stats` |
 | Publish stats from this PC (compare only) | `npm run stats:publish -- --dry-run` |
 | Hourly publish from this PC / remove it | `npm run stats:schedule` / `npm run stats:unschedule` |
 | Rebuild the `STATS_CONFIG` secret | `npm run stats:cloud-config` (writes `.signal\STATS_CONFIG.json` and copies it to the clipboard) |
 
-There are no test or lint scripts.
+Parts of `check` on their own: `npm run lint`, `npm test` (stats scripts), `npm run test:page` (the built page; run `npm run build` first).
 
 ## If it doesn't start
 - **Port 5173 is busy** (for example, another Vite app is running). Vite moves to the next free port, so use the URL printed in the terminal.

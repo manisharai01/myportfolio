@@ -67,6 +67,8 @@ function Heatmap() {
     if (el && wrapRef.current?.contains(el)) show({ target: el, pointerType: 'mouse', clientX: p.x, clientY: p.y })
     else setTip(null)
   }
+  const latestRecheck = useRef(recheck) // the scroll listener below outlives a stats refresh
+  latestRecheck.current = recheck
 
   // Place it before paint, once its size is known: centred on the square but kept inside the
   // heatmap's edges (the first and last weeks used to lose half the label), and above the square
@@ -89,12 +91,13 @@ function Heatmap() {
     const away = (e) => {
       if (!wrapRef.current?.contains(e.target)) hide()
     }
+    const onScroll = () => latestRecheck.current()
     document.addEventListener('pointerdown', away)
-    window.addEventListener('scroll', recheck, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', hide)
     return () => {
       document.removeEventListener('pointerdown', away)
-      window.removeEventListener('scroll', recheck)
+      window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', hide)
     }
   }, [open])
