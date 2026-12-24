@@ -54,13 +54,19 @@ export function discoverRepos(cfg) {
 
 // Let git drop everyone else's commits before it diffs them (most of the run time on big shared
 // repos). Fixed, case-insensitive substrings of the raw identity (no mailmap, the same identity
-// %an/%ae report), so this only ever keeps a superset; isMine() decides what counts.
+// %an/%ae report), so this only ever keeps a superset; whose() decides what counts.
 export const authorArgs = (cfg) => ['--no-use-mailmap', '-i', '-F', ...[...cfg.names, ...cfg.emails].map((p) => `--author=${p}`)]
-export function isMine(cfg) {
+/**
+ * (name, address) → 'mine', 'unlisted' or 'other'. The address decides, because anyone can have your
+ * name. Your name on an address you haven't listed is 'unlisted': not counted, but worth a mention.
+ */
+export function whose(cfg) {
   const names = new Set(cfg.names)
   const emails = new Set(cfg.emails.map((e) => e.toLowerCase()))
-  return (an, ae = '') => names.has(an) || emails.has(ae.toLowerCase())
+  return (an, ae) => (emails.has(ae.toLowerCase()) ? 'mine' : names.has(an) ? 'unlisted' : 'other')
 }
+export const unlistedNote = (n) =>
+  `${n} commit(s) have your name but an email address that isn't in "emails" (scripts/stats.config.json), so they aren't counted.`
 
 // Branches + remote branches + tags: every real commit, merges included, but no stash entries.
 // The portfolio's own `stats` branch holds publish-stats.mjs's data commits; counting those would
@@ -68,12 +74,13 @@ export function isMine(cfg) {
 export const refsFor = (self) =>
   self ? ['--exclude=stats', '--branches', '--exclude=*/stats', '--remotes', '--tags'] : ['--branches', '--remotes', '--tags']
 
-export const LOG_FORMAT = '--format=@@@%H|%P|%an|%ae|%aI'
+// NUL between the fields: it's the one character that a name, an address or a path can't contain.
+export const LOG_FORMAT = '--format=%x00%H%x00%P%x00%an%x00%ae%x00%aI%x00'
 /** Parses `git log ${LOG_FORMAT} --numstat` output. */
 export function* parseLog(out) {
-  for (const block of out.split('@@@').slice(1)) {
-    const [head, ...lines] = block.split('\n')
-    const [hash, parents, an, ae = '', iso] = head.split('|')
-    yield { hash, merge: parents.trim().split(' ').filter(Boolean).length > 1, an, ae, iso, lines }
+  const fields = out.split('\0')
+  for (let i = 1; i < fields.length; i += 6) {
+    const [hash, parents, an, ae, iso, files] = fields.slice(i, i + 6)
+    yield { hash, merge: parents.includes(' '), an, ae, iso, lines: files.split('\n') }
   }
 }

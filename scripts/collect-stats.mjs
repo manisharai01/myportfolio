@@ -20,6 +20,8 @@
  *   "names": ["my-git-name"],
  *   "emails": ["me@example.com"]
  * }
+ * A commit is yours if its address is in "emails". "names" only finds commits that have your name but
+ * another address, so it can tell you about them.
  * The GitHub Actions job (cloud-stats.mjs) passes a config with two more keys:
  *   "repos": [{ "path": "/x.git", "name": "x", "kind": "work", "self": false }]   read these directly
  *   "extra": { "repos": [["x", "work"]], "commits": [["<hash prefix>", "<author ISO date>", 0|1, repoIndex, { "Dart": 12 }]] }
@@ -30,7 +32,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { authorArgs, discoverRepos, isMine, locByLang, LOG_FORMAT, parseLog, refsFor } from './stats-lib.mjs'
+import { authorArgs, discoverRepos, locByLang, LOG_FORMAT, parseLog, refsFor, unlistedNote, whose } from './stats-lib.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const argv = process.argv.slice(2)
@@ -45,12 +47,13 @@ if (!existsSync(configPath)) {
   process.exit(1)
 }
 const cfg = JSON.parse(readFileSync(configPath, 'utf8'))
-const mine = isMine(cfg)
+const author = whose(cfg)
 const NO_LOC = new Set(cfg.excludeFromLoc ?? [])
 const SELF = resolve(here, '..').toLowerCase()
 const repos = [...(cfg.repos ?? []), ...discoverRepos(cfg)]
 
 const seen = new Set()
+const unlisted = new Set()
 const days = {}
 const hours = Array(24).fill(0)
 const dows = Array(7).fill(0) // Mon..Sun
@@ -94,7 +97,9 @@ for (const [i, r] of repos.entries()) {
     continue
   }
   for (const c of parseLog(out)) {
-    if (!mine(c.an, c.ae) || seen.has(c.hash)) continue
+    const who = author(c.an, c.ae)
+    if (who === 'unlisted') unlisted.add(c.hash)
+    if (who !== 'mine' || seen.has(c.hash)) continue
     count({ ...c, kind: r.kind, name: r.name, loc: NO_LOC.has(r.name) ? null : locByLang(c.lines) })
   }
 }
@@ -153,6 +158,7 @@ const result = {
   series,
 }
 writeFileSync(OUT, JSON.stringify(result) + '\n')
+if (unlisted.size) console.log(unlistedNote(unlisted.size)) // even with --quiet, for cloud-stats.mjs to pass on
 if (!QUIET) {
   const { series: _s, ...summary } = result
   console.log(summary)

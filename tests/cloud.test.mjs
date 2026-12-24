@@ -31,6 +31,7 @@ test('the GitHub job counts what this PC counts', () => {
   const push = (...refs) => git(app, '-c', `include.path=${settings}`, 'push', '-q', 'origin', ...refs)
   commit(app, { file: 'a.ts', text: 'one\ntwo\n', date: '2026-12-07T10:00:00+05:30' })
   commit(app, { file: 'b.py', text: 'x\n'.repeat(9), date: '2026-12-07T11:00:00+05:30', name: 'Someone Else', email: 'else@example.com' })
+  commit(app, { file: 'n.py', text: 'x\n', date: '2026-12-07T12:00:00+05:30', email: 'namesake@example.com' }) // your name, someone else's address
   git(app, 'checkout', '-q', '-b', 'old')
   commit(app, { file: 'c.dart', text: 'one\n', date: '2026-12-08T22:00:00+05:30' })
   push('main', 'old')
@@ -57,8 +58,11 @@ test('the GitHub job counts what this PC counts', () => {
   assert.equal(pc.commits, 4)
   assert.deepEqual([pc.reposWork, pc.reposPersonal], [1, 1])
 
-  assert.match(run('cloud-config.mjs'), /^1 GitHub repos to read · 4 commits of yours, 3 of them carried in the secret/)
+  const built = run('cloud-config.mjs')
+  assert.match(built, /^1 GitHub repos to read · 4 commits of yours, 3 of them carried in the secret/)
+  assert.match(built, /^1 commit\(s\) have your name but/m)
   const log = run('cloud-stats.mjs', '--local')
+  assert.match(log, /^::notice::1 commit\(s\) have your name but/m)
   assert.deepEqual(totals(join(site, '.signal', 'signal.cloud-test.json')), pc)
   assert.doesNotMatch(log, /acme|app\b|example\.com|Test Me/, 'the job’s log is public')
 })

@@ -273,8 +273,9 @@ const tmp = join(process.env.RUNNER_TEMP || homedir(), 'stats.cloud.json')
 const out = join(root, '.signal', LOCAL ? 'signal.cloud-test.json' : 'signal.json')
 mkdirSync(dirname(out), { recursive: true })
 writeFileSync(tmp, JSON.stringify({ repos, names: cfg.names, emails: cfg.emails, excludeFromLoc: cfg.excludeFromLoc ?? [], extra: cfg.extra }))
+let note = ''
 try {
-  execFileSync(process.execPath, [join(here, 'collect-stats.mjs'), '--config', tmp, '--out', out, '--quiet', '--strict'], {
+  note = execFileSync(process.execPath, [join(here, 'collect-stats.mjs'), '--config', tmp, '--out', out, '--quiet', '--strict'], {
     env,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -283,6 +284,7 @@ try {
 } catch (e) {
   fail(`Counting failed: ${String(e.stderr || '').trim().split('\n').pop() || 'unknown error'}`)
 }
+if (note.trim()) console.log(`::notice::${note.trim()}`)
 
 if (unlisted) {
   console.log(`::warning::${unlisted} repo(s) you've pushed to aren't in STATS_CONFIG. They count for now, but drop out about 30 days after your last push there. To keep them, run \`npm run stats:cloud-config\` on your PC and update the secret.`)

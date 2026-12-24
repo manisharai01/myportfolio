@@ -29,12 +29,12 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { authorArgs, discoverRepos, isMine, locByLang, LOG_FORMAT, parseLog, refsFor } from './stats-lib.mjs'
+import { authorArgs, discoverRepos, locByLang, LOG_FORMAT, parseLog, refsFor, unlistedNote, whose } from './stats-lib.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..')
 const cfg = JSON.parse(readFileSync(join(here, 'stats.config.json'), 'utf8'))
-const mine = isMine(cfg)
+const author = whose(cfg)
 const MINE = authorArgs(cfg)
 const NO_LOC = new Set(cfg.excludeFromLoc ?? [])
 const SELF = resolve(root).toLowerCase()
@@ -54,15 +54,15 @@ const git = (cwd, args, input) => {
   }
 }
 const slugOf = (url) => url.trim().match(/github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i)?.slice(1, 3).join('/')
-// your commits (exact identity, like collect-stats) reachable from the revisions given on stdin
+// your commits (by address, like collect-stats) reachable from the revisions given on stdin
 const reachable = (cwd, revs) =>
   revs.length
     ? new Set(
-        (git(cwd, ['log', '--stdin', ...MINE, '--format=%H|%an|%ae'], revs.join('\n') + '\n') ?? '')
+        (git(cwd, ['log', '--stdin', ...MINE, '--format=%H%x00%an%x00%ae'], revs.join('\n') + '\n') ?? '')
           .split('\n')
           .filter(Boolean)
-          .map((l) => l.split('|'))
-          .filter(([, an, ae]) => mine(an, ae))
+          .map((l) => l.split('\0'))
+          .filter(([, an, ae]) => author(an, ae) === 'mine')
           .map(([h]) => h)
       )
     : new Set()
@@ -72,6 +72,7 @@ const listed = new Set()
 const extraRepos = []
 const extra = []
 const counted = new Set() // every commit, once
+const unlisted = new Set()
 let total = 0
 let unchecked = 0
 
@@ -79,7 +80,12 @@ for (const r of discoverRepos(cfg)) {
   const self = resolve(r.path).toLowerCase() === SELF
   const log = git(r.path, ['log', ...refsFor(self), ...MINE, LOG_FORMAT, '--numstat'])
   if (!log) continue
-  const commits = [...parseLog(log)].filter((c) => mine(c.an, c.ae) && !counted.has(c.hash))
+  const commits = []
+  for (const c of parseLog(log)) {
+    const who = author(c.an, c.ae)
+    if (who === 'unlisted') unlisted.add(c.hash)
+    if (who === 'mine' && !counted.has(c.hash)) commits.push(c)
+  }
   if (!commits.length) continue
 
   // what GitHub has: your commits on branches that still exist there
@@ -151,6 +157,7 @@ writeFileSync(
 
 console.log(`${out.length} GitHub repos to read · ${total.toLocaleString('en-IN')} commits of yours, ${extra.length} of them carried in the secret (not on GitHub)`)
 if (skip.size) console.log(`${skip.size} excluded repo(s) the job will leave out even when you push to them`)
+if (unlisted.size) console.log(unlistedNote(unlisted.size))
 console.log(`Secret size: ${(json.length / 1024).toFixed(1)} KB of GitHub's 48 KB limit`)
 if (json.length > 48_000) console.log('Too big for one secret: remove repos you no longer want counted from scripts/stats.config.json.')
 // Also put it on the clipboard: selecting a 12,000-character line by hand is how pastes get cut off.

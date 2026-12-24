@@ -137,6 +137,10 @@ Re-run step 2 and update `STATS_CONFIG`:
 For example, after you add a folder to `exclude` in `scripts/stats.config.json`, the rebuilt secret
 lists that repo under `skip` and the job leaves it out even when you push to it.
 
+**A commit counts if its email address is in `emails`** in `scripts/stats.config.json`. Your name alone
+isn't enough, because someone else can have it. If a run says that some commits have your name but
+another address, and the address is yours, add it to `emails` and re-run step 2.
+
 How the secrets are used:
 - **No npm packages in the job.** The tokens are only used by a job that installs nothing from npm.
 - **Reading and publishing are separate jobs.** The one with the tokens can't write to this repo. It
