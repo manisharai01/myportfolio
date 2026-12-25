@@ -114,66 +114,38 @@ const WATCH = `{
 }`
 
 describe('movement', atOnce, () => {
-  // each demo's beat, in milliseconds
-  const DEMOS = { '.chip-in--score': 1100, '.vis--departures': 2900, '.vis--scoring': 950, '.vis--phone': 900, '.vis--levels': 1500, '.vis--health': 700, '.pv--agent': 650, '.pv--film': 120, '.pv--mood': 1400, '.pv--wave': 110, '.pv--limit': 500, '.pv--spell': 520 }
-  const runs = (page, sel) =>
-    page.waitForFunction((ms) => window.intervals().includes(ms), DEMOS[sel], { timeout: 15000 }).catch(() => assert.fail(`${sel} never starts`))
+  const CHIP = '.chip-in--score'
+  const intervals = (page) => page.evaluate(() => window.intervals())
   // waits, because text that is typing itself or flipping over may still have to finish
   const quiet = (page, where) =>
-    page.waitForFunction(() => window.intervals().length === 0, null, { timeout: 15000 }).catch(async () => assert.fail(`still running at ${where}: ${await page.evaluate(() => window.intervals())}`))
+    page.waitForFunction(() => window.intervals().length === 0, null, { timeout: 15000 }).catch(async () => assert.fail(`still running at ${where}: ${await intervals(page)}`))
 
-  test('demos run only on screen, and one button stops them all', async () => {
+  test('the score in the text counts only on screen, and comes to rest', async () => {
     const { page, problems, close } = await open(browser, site.url, { ...MOVING, init: WATCH })
-    for (const sel of Object.keys(DEMOS)) {
-      await jump(page, sel)
-      await runs(page, sel)
-    }
     await jump(page, '#toolbelt')
     await quiet(page, '#toolbelt')
-
-    // nor in a tab that isn't showing
-    await jump(page, '.vis--health')
-    await runs(page, '.vis--health')
-    const tab = (hidden) => page.evaluate((hidden) => {
-      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true })
-      document.dispatchEvent(new Event('visibilitychange'))
-    }, hidden)
-    await tab(true)
-    await quiet(page, 'a hidden tab')
-    await tab(false)
-    await runs(page, '.vis--health')
-
-    const score = () => page.locator('.vis--health .hm__list').innerText()
-    const before = await score()
-    await page.waitForFunction((was) => document.querySelector('.vis--health .hm__list').innerText !== was, before)
-    await page.locator('.vis--health').getByRole('button', { name: 'Pause the demos' }).click()
-    await quiet(page, '.vis--health')
-    const paused = await score()
-    await page.waitForTimeout(1600) // two beats
-    assert.equal(await score(), paused)
-    for (const sel of ['.chip-in--score', '.vis--phone', '.pv--wave', '.pv--bars']) {
-      await jump(page, sel)
-      await page.waitForTimeout(300) // time to notice that it's on screen
-      await quiet(page, sel)
-    }
-    const animated = () => page.locator('.pv--bars').evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)
-    assert.equal(await animated(), 0)
-    await page.locator('#lab').getByRole('button', { name: 'Play previews' }).click()
-    await runs(page, '.pv--agent')
-    assert.ok((await animated()) > 0)
+    const score = () => page.locator(CHIP).innerText()
+    const start = await score()
+    await jump(page, CHIP)
+    await page.waitForFunction(() => window.intervals().includes(1100), null, { timeout: 15000 })
+    await page.waitForFunction((was) => document.querySelector('.chip-in--score').innerText !== was, start)
+    // four beats, and then never again
+    await quiet(page, CHIP)
+    const end = await score()
+    await page.waitForTimeout(1500)
+    assert.equal(await score(), end)
     assert.deepEqual(problems, [])
     await close()
   })
 
-  test('with reduced motion nothing runs, and there is nothing to pause', async () => {
+  test('with reduced motion nothing runs, and links jump instead of gliding', async () => {
     const { page, close } = await open(browser, site.url, { init: WATCH })
-    for (const sel of Object.keys(DEMOS)) {
+    for (const sel of [CHIP, '#work', '#toolbelt', '#lab']) {
       await jump(page, sel)
       await page.waitForTimeout(200)
-      assert.deepEqual(await page.evaluate(() => window.intervals()), [], sel)
+      assert.deepEqual(await intervals(page), [], sel)
     }
-    assert.equal(await page.getByRole('button', { name: /^(Pause|Play) / }).count(), 0)
-    // and links jump instead of gliding
+    await jump(page, '.hero')
     await page.locator('.hero__ctas a[href="#work"]').click()
     await page.waitForTimeout(100)
     const near = await page.locator('#work').evaluate((el) => Math.abs(el.getBoundingClientRect().top))

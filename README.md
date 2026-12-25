@@ -12,18 +12,14 @@ Live: https://manisharai01.github.io/myportfolio/
   freezes on a still frame for software renderers, and renders once for reduced-motion users.
 - **Kinetic name.** A variable font (Anybody, `wdth` 50–150). Letters near the pointer stretch while
   the rest of the line compresses to compensate, so the layout never jumps.
-- **Five project "screens", rebuilt in code** instead of screenshots:
-  - a split-flap ferry departure board with race-safe gate scans
-  - a 5-judge dressage scoreboard
-  - a fintech phone that walks through record → pay → fulfil
-  - a gamification engine
-  - a microservice health monitor
+- **Real screens, not mock-ups.** Projects show pictures of the real apps, taken with made-up data. A click
+  or tap opens them large.
 - **Stacking project cards at every screen size.** Each card publishes its height, and CSS pins it
   with `top: min(deck offset, 100svh − height)`. Short cards stick like a deck; tall cards stick by
   their bottom edge once read. The next card always slides over, and nothing is ever clipped.
 - **Signal.** A commit heatmap, a 24-hour commit clock and a language mix, all generated from real
   `git log` data and kept current automatically.
-- **Journey as release notes.** Roles ship as versions (v0.0 → v2.0) in a pinned, scroll-stepped
+- **Journey as release notes.** Roles ship as versions (v0.0 → v1.0) in a pinned, scroll-stepped
   stage:
   - an odometer version number
   - a ghost codename in the background
@@ -40,7 +36,7 @@ Live: https://manisharai01.github.io/myportfolio/
   - stacking project cards
   - self-hosted variable fonts
   - JSON-LD / Open Graph metadata
-  - a full reduced-motion path, and a pause button on the project demos
+  - a full reduced-motion path
 
 ## Run locally
 
@@ -66,11 +62,16 @@ All copy lives in **`src/data/content.js`**:
 |---|---|
 | Profile and links | `PROFILE` |
 | Case studies | `WORK` |
+| Engineering stories | `HARD` |
 | Smaller projects | `ALSO` |
 | Experience | `RELEASES` |
 | Skills | `toolbelt` |
 | Side projects | `LAB` |
 | Ticker | `ticker` |
+
+In `WORK`, `ALSO` and `LAB`, keep live work first and anything not launched last: a test checks the order.
+The résumé buttons serve `src/assets/resume/Manisha-Rai-Resume.pdf`. Anyone can download it, so leave out your phone number.
+Pictures go in `src/assets/shots`, each in two sizes (see `src/components/Shots.jsx`).
 
 Components only render it. Figures from git (commits, repositories, streaks, language shares) are live, so
 they aren't typed there. The ticker's pull request and test counts can't come from git: when you update

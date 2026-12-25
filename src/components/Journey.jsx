@@ -305,7 +305,7 @@ export default function Journey() {
         <SectionHead
           label="03 — Journey"
           title={['Release', 'notes']}
-          aside="Intern to owner in under two years. Every role shipped as a version — scroll to step through the changelog."
+          aside="From intern to developer in eighteen months. Every role shipped as a version — scroll to step through the changelog."
         />
       </div>
 

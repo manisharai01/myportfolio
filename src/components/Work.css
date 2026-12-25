@@ -138,7 +138,7 @@
 
 /* ---------- right column ---------- */
 .wcard__right { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
-.wcard__visual { min-height: 340px; }
+.wcard__visual { display: flex; height: clamp(300px, 26vw, 400px); }
 .wcard__highlights { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
 .wcard__highlights li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; }
 .wcard__highlights .mono { color: var(--acc); font-size: 10px; }
@@ -192,7 +192,7 @@
 .wcard.is-open .wcard__more-i::after { transform: translate(-50%, -50%) rotate(0deg); }
 
 /* ---------- single column (tablets & phones) ----------
-   Compact by default: index → name → headline → a window onto the visual → numbers,
+   Compact by default: index → name → headline → the top of the screenshots → numbers,
    sized so the card fits one screen and the deck visibly stacks. The toggle opens
    the story, role, highlights, stack and links in place. */
 @media (max-width: 1023px) {
@@ -206,7 +206,7 @@
   .wcard__kicker { order: 2; margin-top: 2px; }
   .wcard__name { order: 3; }
   .wcard__headline { order: 4; }
-  .wcard__visual { order: 5; min-height: 0; margin: 4px 0; }
+  .wcard__visual { order: 5; height: clamp(220px, 58vw, 440px); margin: 4px 0; }
   .wcard__metrics { order: 6; margin-top: 2px; }
   .wcard__more { order: 7; display: flex; }
   .wcard__summary { order: 8; }
@@ -217,15 +217,10 @@
 
   .wcard:not(.is-open) :is(.wcard__kicker, .wcard__summary, .wcard__role, .wcard__highlights, .wcard__stack, .wcard__links) { display: none; }
   .wcard:not(.is-open) .wcard__visual {
-    /* how much of the visual shows while compact — sized so the whole card fits one screen */
+    /* how much of the screenshots shows while compact — sized so the whole card fits one screen */
     height: clamp(140px, calc(100vh - 510px), 320px);
     height: clamp(140px, calc(100svh - 510px), 320px);
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent);
-    mask-image: linear-gradient(180deg, #000 72%, transparent);
   }
-  .wcard:not(.is-open) .phone-stage { min-height: 0; align-items: start; }
-  .wcard:not(.is-open) .phone-side { display: none; }
 }
 @media (max-width: 1023px) and (min-width: 700px) {
   .wcard:not(.is-open) .wcard__visual {
@@ -244,6 +239,24 @@
 }
 
 /* ---------- more work ---------- */
+.hard { margin-top: clamp(56px, 7vw, 100px); }
+.hard__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.hard__item { padding: 28px clamp(18px, 2vw, 32px) 32px; }
+.hard__item:first-child { padding-left: 0; }
+.hard__item + .hard__item { border-left: 1px solid var(--line); }
+.hard__of { color: var(--signal); font-size: 10.5px; }
+.hard__title { margin: 12px 0 20px; font-family: var(--font-serif); font-style: italic; font-weight: 300; font-size: clamp(26px, 2.2vw, 34px); line-height: 1.12; color: var(--bone); }
+.hard__item dt { color: var(--dim); font-size: 10px; margin-bottom: 5px; }
+.hard__item dd { margin: 0 0 16px; color: var(--bone-2); font-size: 15px; line-height: 1.55; }
+.hard__item dd.hard__result { margin-bottom: 0; color: var(--bone); }
+@media (max-width: 900px) {
+  .hard__grid { grid-template-columns: 1fr; }
+  .hard__item, .hard__item:first-child { padding: 24px 0; }
+  .hard__item + .hard__item { border-left: 0; border-top: 1px solid var(--line); }
+}
+
+.show-all { display: flex; margin: 28px auto 0; }
+
 .also { margin-top: clamp(56px, 7vw, 100px); }
 .also__label { color: var(--dim); margin-bottom: 18px; display: flex; gap: 12px; align-items: center; }
 .also__label::before { content: ''; width: 28px; height: 1px; background: currentColor; opacity: 0.6; }
@@ -251,10 +264,10 @@
 .also__row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, 2.6fr) minmax(0, 2.4fr);
+  grid-template-columns: 160px minmax(0, 3fr) minmax(0, 5fr) minmax(0, 2.4fr) minmax(0, 2.4fr);
   gap: 24px;
-  align-items: baseline;
-  padding: 22px 8px;
+  align-items: center;
+  padding: 14px 8px;
   border-bottom: 1px solid var(--line);
   transition: background 0.4s var(--ease-out), padding 0.4s var(--ease-out);
 }
@@ -270,6 +283,14 @@
 .also__row.has-link:hover { background: rgba(237, 232, 223, 0.03); padding-left: 20px; }
 .also__row.has-link:hover::before { transform: scaleY(1); }
 .also__row.is-unlaunched .also__name, .also__row.is-unlaunched .also__what { color: var(--dim); }
+/* its screen, small: a click enlarges it, so it sits above the row's link */
+.also__shot { position: relative; z-index: 2; height: 100px; --acc: var(--signal); }
+.also__shot .shots { height: 100%; border-radius: 10px; }
+.also__shot .shots__more { display: none; }
+.also__shot .shot--window { left: 0; top: 0; width: 100%; padding: 0; border-radius: 0; }
+.also__shot .shot--window::before { content: none; }
+/* the top of a phone's screen: all of it would be too small to recognise */
+.also__shot .shot--phone { left: 20%; top: 10%; width: 60%; border-width: 2px; border-radius: 10px; }
 /* the whole row is the link's hit area */
 .also__hit::after { content: ''; position: absolute; inset: 0; z-index: 1; }
 .also__hit:focus-visible { outline: none; }
@@ -286,8 +307,11 @@
 .also__row.has-link:hover .also__link { color: var(--signal); border-color: var(--signal); }
 .also__year { color: var(--mute); }
 @media (max-width: 900px) {
-  .also__row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 20px 4px; }
-  .also__what, .also__stack { grid-column: 1 / -1; }
-  .also__meta { grid-row: 1; grid-column: 2; }
+  .also__row { grid-template-columns: 112px minmax(0, 1fr); gap: 10px 16px; padding: 20px 4px; align-items: start; }
+  .also__shot { grid-row: 1 / span 2; height: 70px; }
+  .also__name { grid-area: 1 / 2; }
+  .also__meta { grid-area: 2 / 2; flex-flow: row wrap; align-items: center; gap: 6px 12px; align-self: end; }
+  .also__what { grid-area: 3 / 1 / auto / -1; }
+  .also__stack { grid-area: 4 / 1 / auto / -1; }
   .also__row.has-link:hover { padding-left: 12px; }
 }

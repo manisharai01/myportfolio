@@ -1,18 +1,12 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { ALSO, WORK } from '../data/content'
+import { ALSO, HARD, WORK } from '../data/content'
 import { getLenis, staticTop } from '../lib/scroll'
 import { ArrowUpRight, Reveal, SectionHead } from './ui/Primitives.jsx'
-import Departures from './visuals/Departures.jsx'
-import Scoring from './visuals/Scoring.jsx'
-import PhonePay from './visuals/PhonePay.jsx'
-import Levels from './visuals/Levels.jsx'
-import Health from './visuals/Health.jsx'
+import ShowAll from './ui/ShowAll.jsx'
+import Shots from './Shots.jsx'
 import './Work.css'
-import './visuals/visuals.css'
-
-const VISUALS = { departures: Departures, scoring: Scoring, phone: PhonePay, levels: Levels, health: Health }
 
 /**
  * Stacking cards that work at every screen size:
@@ -22,12 +16,11 @@ const VISUALS = { departures: Departures, scoring: Scoring, phone: PhonePay, lev
  * card sticks by its bottom edge once you've read it. Either way the next card
  * slides over it, and nothing is ever cut off.
  *
- * Single-column screens (tablets, phones) get a compact card — name, a window onto
- * the visual and the numbers — so every card fits the screen and the deck really
+ * Single-column screens (tablets, phones) get a compact card — name, the top of the
+ * screenshots and the numbers — so every card fits the screen and the deck really
  * stacks; "Read the full story" opens the rest in place.
  */
 function WorkCard({ w, i, selfRef, nextRef }) {
-  const Visual = VISUALS[w.visual]
   const reduce = useReducedMotion()
   const articleRef = useRef(null)
   const [open, setOpen] = useState(false)
@@ -78,7 +71,7 @@ function WorkCard({ w, i, selfRef, nextRef }) {
       >
         <div className="wcard__info">
           <div className="wcard__top">
-            <span className="wcard__index mono">{w.index}</span>
+            <span className="wcard__index mono">{String(i + 1).padStart(2, '0')}</span>
             <span className="wcard__status mono">
               <span className="wcard__status-dot" /> {w.status}
             </span>
@@ -119,7 +112,7 @@ function WorkCard({ w, i, selfRef, nextRef }) {
         </div>
         <div className="wcard__right">
           <div className="wcard__visual">
-            <Visual />
+            <Shots name={w.name} shots={w.shots} width="46vw" />
           </div>
           <ul className="wcard__highlights" id={ids[2]}>
             {w.highlights.map((h, k) => (
@@ -151,15 +144,43 @@ function WorkCard({ w, i, selfRef, nextRef }) {
 
 const STATUS = { live: 'Live', internal: 'Internal', unlaunched: 'Not launched' }
 
+function Hard() {
+  return (
+    <div className="hard">
+      <Reveal>
+        <h3 className="also__label mono">Three problems I enjoyed solving</h3>
+      </Reveal>
+      <div className="hard__grid">
+        {HARD.map((h, i) => (
+          <Reveal as="article" key={h.of} delay={i * 0.06} className="hard__item">
+            <p className="hard__of mono">{h.of}</p>
+            <h4 className="hard__title">{h.title}</h4>
+            <dl>
+              <dt className="mono">Problem</dt>
+              <dd>{h.problem}</dd>
+              <dt className="mono">What I did</dt>
+              <dd>{h.did}</dd>
+              <dt className="mono">Result</dt>
+              <dd className="hard__result">{h.result}</dd>
+            </dl>
+          </Reveal>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function More() {
+  const [all, setAll] = useState(false)
   return (
     <div className="also">
       <Reveal>
         <p className="also__label mono">More work</p>
       </Reveal>
       <ul className="also__list">
-        {ALSO.map((a, i) => (
+        {(all ? ALSO : ALSO.filter((a) => a.status === 'live')).map((a, i) => (
           <Reveal as="li" key={a.name} delay={(i % 4) * 0.04} className={`also__row is-${a.status} ${a.href ? 'has-link' : ''}`}>
+            <div className="also__shot">{a.shots && <Shots name={a.name} shots={a.shots} width="160px" />}</div>
             <span className="also__name">
               {a.href ? (
                 <a href={a.href} target="_blank" rel="noreferrer" className="also__hit" data-cursor="label" data-cursor-label="Visit">
@@ -186,6 +207,7 @@ function More() {
           </Reveal>
         ))}
       </ul>
+      <ShowAll open={all} onToggle={() => setAll(!all)} total={ALSO.length} what="projects" />
     </div>
   )
 }
@@ -198,7 +220,7 @@ export default function Work() {
         <SectionHead
           label="01 — Selected work"
           title={['Proof of', 'work']}
-          aside="Five systems I built or owned end to end — from apps live on both stores to a complete island tourism platform. The visuals are rebuilt in code to show how each one behaves."
+          aside="Five products I built, or built whole parts of — from apps live on both stores to a complete island tourism platform. These are their real screens, filled with made-up data."
         />
       </div>
       <div className="work__stack container">
@@ -207,6 +229,7 @@ export default function Work() {
         ))}
       </div>
       <div className="container">
+        <Hard />
         <More />
       </div>
     </section>

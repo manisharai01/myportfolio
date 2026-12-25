@@ -38,8 +38,7 @@
 .lab .sec-head__title { color: var(--bone); }
 .lab .sec-head__title .sr-line:last-child { color: var(--gold); font-family: var(--font-serif); font-style: italic; font-weight: 300; text-transform: none; letter-spacing: -0.03em; }
 
-.lab__grid { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
-.lab__pause { position: absolute; right: 0; bottom: calc(100% + 12px); color: #b9bfdc; font-size: 10.5px; }
+.lab__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
 .lcard {
   grid-column: span 4;
   display: flex;
@@ -51,21 +50,25 @@
   transition: border-color 0.4s, transform 0.5s var(--ease-out);
 }
 .lcard:hover { border-color: rgba(232, 182, 90, 0.5); transform: translateY(-4px); }
-.lcard--wide { grid-column: span 8; flex-direction: row; }
-.lcard--wide .lcard__preview { flex: 1.1; min-height: 100%; border-bottom: 0; border-right: 1px solid rgba(185, 191, 220, 0.12); }
-.lcard--wide .lcard__body { flex: 1; }
 .lcard__preview {
-  position: relative;
-  min-height: 170px;
-  padding: 16px;
-  border-bottom: 1px solid rgba(185, 191, 220, 0.12);
-  background: rgba(3, 6, 22, 0.55);
+  --acc: #5d6bff;
+  container-type: inline-size;
   display: flex;
+  min-height: clamp(210px, 17vw, 260px);
+  border-bottom: 1px solid rgba(185, 191, 220, 0.12);
 }
+.lcard__preview .shots { border: 0; border-radius: 0; }
+/* what a visitor can open: two to a row, with a taller stage */
+.lcard--live { grid-column: span 6; }
+.lcard--live .lcard__preview { min-height: clamp(210px, 25vw, 380px); }
+/* a card without screens shows what its model can read, in letters that grow with the card */
+.lcard__signs { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0.22em 0.52em; padding: 20px 8%; color: #b9bfdc; font-family: var(--font-display); font-weight: 700; font-size: clamp(20px, 6.3cqi, 50px); line-height: 1.1; }
+.lcard__signs li:nth-child(n + 27) { align-self: center; padding: 3px 10px; border: 1px solid rgba(185, 191, 220, 0.3); border-radius: 999px; font-family: var(--font-mono); font-weight: 400; font-size: 10.5px; }
 .lcard__body { display: flex; flex-direction: column; gap: 12px; padding: 20px; flex: 1; }
 .lcard__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .lcard__name { font-family: var(--font-display); font-weight: 780; font-stretch: 110%; font-size: 24px; line-height: 1; text-transform: uppercase; letter-spacing: -0.015em; }
-.lcard__status { color: var(--gold); font-size: 9.5px; }
+.lcard__status { display: inline-flex; align-items: center; gap: 7px; color: var(--gold); font-size: 9.5px; }
+.lcard__status .live-dot { width: 6px; height: 6px; }
 .lcard__what { color: #d6d9ea; font-size: 15px; line-height: 1.55; }
 .lcard__stat { color: var(--bone); font-size: 10.5px; }
 .lcard__stat span { color: var(--gold); }
@@ -76,80 +79,16 @@
 .lcard__links a::before { content: ''; position: absolute; inset: -12px -8px; } /* finger-sized hit area */
 .lcard__links a:hover { color: var(--gold); border-color: var(--gold); }
 
-/* previews */
-.pv { width: 100%; display: flex; flex-direction: column; justify-content: center; gap: 8px; color: #d6d9ea; }
-.pv .mono, .pv.mono { font-size: 10px; }
-.pv .dim { color: #8a90b3; }
-.pv--agent, .pv--lint { text-transform: none; letter-spacing: 0; }
-.pv--agent { justify-content: flex-start; gap: 6px; font-size: 11px; }
-.pv--agent p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pv--agent .cmd { color: var(--bone); }
-.pv--agent .ok { color: var(--volt); }
-.pv__g { color: var(--gold); display: inline-block; width: 12px; }
-.pv__caret { width: 7px; height: 13px; background: var(--gold); animation: caret 1s steps(2) infinite; }
-@keyframes caret { 50% { opacity: 0; } }
-
-.film__strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
-.film__frame { aspect-ratio: 9 / 13; border-radius: 4px; opacity: 0.5; transition: opacity 0.3s, transform 0.3s; }
-.film__frame.is-on { opacity: 1; transform: translateY(-3px); box-shadow: 0 0 0 1.5px var(--gold); }
-.f0 { background: linear-gradient(160deg, #1d2a6b, #e8b65a); }
-.f1 { background: linear-gradient(200deg, #0e1540, #6ba4ff 70%, #fff); }
-.f2 { background: radial-gradient(circle at 50% 70%, #ffcf8a, #3a2a6b 60%); }
-.f3 { background: linear-gradient(180deg, #c8e3ff, #31406f); }
-.f4 { background: linear-gradient(120deg, #2b1338, #ff7ab6); }
-.f5 { background: radial-gradient(circle at 30% 30%, #fff8e7, #8a6b2f 70%); }
-.film__bar { position: relative; height: 3px; border-radius: 3px; background: rgba(185, 191, 220, 0.2); }
-.film__head { position: absolute; top: -3px; width: 2px; height: 9px; background: var(--gold); }
-
-.pv--lint { font-size: 11px; gap: 6px; }
-.pv--lint .k { color: #8ea2ff; }
-.pv--lint .f { color: var(--gold); }
-.squig { text-decoration: underline wavy var(--signal); text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
-.pv--lint .warn { color: var(--signal); }
-
-.mood__row { display: grid; grid-template-columns: 54px 1fr 32px; align-items: center; gap: 8px; }
-.mood__bar { height: 6px; border-radius: 6px; background: rgba(185, 191, 220, 0.16); overflow: hidden; }
-.mood__bar span { display: block; height: 100%; background: linear-gradient(90deg, #6ba4ff, var(--gold)); transform-origin: left; }
-
-.wave__bars { display: flex; align-items: center; gap: 3px; height: 92px; }
-.wave__bars span { flex: 1; height: 100%; border-radius: 3px; background: linear-gradient(180deg, var(--gold), #8ea2ff); transition: transform 0.12s linear; }
-
-.bars__row { display: grid; grid-template-columns: 60px 1fr 40px; gap: 10px; align-items: center; }
-.bars__bar { height: 10px; border-radius: 10px; background: rgba(185, 191, 220, 0.18); position: relative; overflow: hidden; }
-.bars__bar::after { content: ''; position: absolute; inset: 0; border-radius: inherit; transform-origin: left; animation: bar-grow 3.2s var(--ease-out) infinite; }
-.bars__bar--slow::after { background: #8a90b3; }
-.bars__bar--fast::after { background: var(--volt); transform: scaleX(0.14); animation-name: bar-grow-fast; }
-@keyframes bar-grow { 0% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); } }
-@keyframes bar-grow-fast { 0% { transform: scaleX(0); } 20%, 100% { transform: scaleX(0.14); } }
-
-.pv--limit { align-items: flex-start; }
-.limit__n { font-family: var(--font-display); font-weight: 820; font-stretch: 120%; font-size: 56px; line-height: 0.9; color: var(--bone); }
-.limit__n span { font-size: 0.4em; color: #8a90b3; }
-.pv--limit.is-done .limit__n { color: var(--signal); }
-
-.spell__row { display: flex; gap: 6px; }
-.spell__row span {
-  display: grid; place-items: center;
-  width: 38px; height: 46px;
-  border-radius: 8px;
-  border: 1px dashed rgba(185, 191, 220, 0.3);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-  color: transparent;
-  transition: all 0.3s var(--ease-out);
+/* A last row that isn't full shares its width: two cards take half each, one takes all of it. */
+@media (min-width: 1101px) {
+  .lcard:nth-child(3n):nth-last-child(2), .lcard:nth-child(3n + 4):last-child { grid-column: span 6; }
+  .lcard:nth-child(3n):nth-last-child(2) .lcard__preview, .lcard:nth-child(3n + 4):last-child .lcard__preview { min-height: clamp(210px, 25vw, 380px); }
+  .lcard:nth-child(3n):last-child { grid-column: span 12; }
 }
-.spell__row span.on { border: 1px solid var(--gold); color: var(--bone); background: rgba(232, 182, 90, 0.1); }
-
 @media (max-width: 1100px) {
-  .lcard, .lcard--wide { grid-column: span 6; }
-  .lcard--wide { flex-direction: column; }
-  .lcard--wide .lcard__preview { border-right: 0; border-bottom: 1px solid rgba(185, 191, 220, 0.12); min-height: 190px; }
+  .lcard { grid-column: span 6; }
+  .lcard:nth-child(odd):last-child { grid-column: span 12; }
 }
 @media (max-width: 680px) {
-  .lcard, .lcard--wide { grid-column: span 12; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bars__bar::after { animation: none; transform: scaleX(1); }
-  .bars__bar--fast::after { transform: scaleX(0.14); }
+  .lcard { grid-column: span 12; }
 }

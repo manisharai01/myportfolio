@@ -1,16 +1,19 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import Portrait from './Portrait.jsx'
 import { Reveal, Scramble } from './ui/Primitives.jsx'
-import { useLoop } from './visuals/Screen.jsx'
+import { useReducedMotionPref, useTicker, useVisible } from '../lib/hooks'
 import { FACTS, MANIFESTO } from '../data/content'
 import './About.css'
 
 /* ---------- inline chips: tiny live visuals inside the sentence ---------- */
 function ScoreChip() {
   const ref = useRef(null)
-  const [v, setV] = useState(72.456)
-  useLoop(ref, () => setV((x) => Math.min(79.9, Math.max(66, x + (Math.random() - 0.42) * 0.9))), 1100)
+  const still = useReducedMotionPref()
+  const visible = useVisible(ref)
+  const [{ v, beats }, setScore] = useState({ v: 72.456, beats: 0 })
+  const beat = useCallback(() => setScore((s) => ({ v: Math.min(79.9, Math.max(66, s.v + (Math.random() - 0.42) * 0.9)), beats: s.beats + 1 })), [])
+  useTicker(beat, 1100, visible && !still && beats < 4) // rests after that: what moves for longer than five seconds needs a stop button
   return (
     <span ref={ref} className="chip-in chip-in--score">
       <span className="chip-in__judges">
@@ -101,8 +104,9 @@ export default function About() {
           <div className="about__facts">
             <Reveal>
               <p className="about__intro">
-                I like problems with <em>a clock attached</em> — scores that must arrive in order, payments that must happen exactly
-                once, tickets that must work offline at a jetty with no signal.
+                I’m a developer who likes <em>owning the whole thing</em>: the app people hold, the server behind it and the dashboard
+                that runs it. I studied data science, joined Sheeraj Codeworks as an intern in January 2025, and within two months was
+                building a finance app that is now live on both app stores.
               </p>
             </Reveal>
             <dl className="facts">
