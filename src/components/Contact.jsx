@@ -1,7 +1,8 @@
 import { PROFILE } from '../data/content'
+import { RESUME, RESUME_NAME } from '../lib/resume'
 import { copyText, toast } from '../lib/toast'
 import KineticName from './KineticName.jsx'
-import { ArrowUpRight, CopyIcon, GitHubIcon, LinkedInIcon, Magnetic, Reveal, Scramble } from './ui/Primitives.jsx'
+import { ArrowDown, ArrowUpRight, CopyIcon, GitHubIcon, LinkedInIcon, Magnetic, Reveal, Scramble } from './ui/Primitives.jsx'
 import './Contact.css'
 
 export default function Contact() {
@@ -27,6 +28,9 @@ export default function Contact() {
               </a>
             </Magnetic>
             <div className="contact__row">
+              <a className="cbtn mono" href={RESUME} download={RESUME_NAME}>
+                <ArrowDown width={14} height={14} /> Résumé
+              </a>
               <button className="cbtn mono" onClick={copy} data-cursor="label" data-cursor-label="Copy">
                 <CopyIcon width={14} height={14} /> Copy email
               </button>

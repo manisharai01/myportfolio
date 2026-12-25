@@ -6,6 +6,7 @@ import Ticker from './Ticker.jsx'
 import { ArrowDown, LiveTime, Magnetic } from './ui/Primitives.jsx'
 import { useBootReady } from '../lib/boot'
 import { scrollToTarget } from '../lib/scroll'
+import { RESUME, RESUME_NAME } from '../lib/resume'
 import { useSignal } from '../lib/signal'
 import { PROFILE, ticker } from '../data/content'
 import './Hero.css'
@@ -105,6 +106,11 @@ export default function Hero() {
               <Magnetic>
                 <a className="btn btn--ghost" href="#contact" onClick={(e) => go(e, '#contact')}>
                   Get in touch
+                </a>
+              </Magnetic>
+              <Magnetic>
+                <a className="btn btn--ghost" href={RESUME} download={RESUME_NAME}>
+                  Résumé
                 </a>
               </Magnetic>
             </motion.div>

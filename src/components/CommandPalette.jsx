@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { NAV, PROFILE, WORK } from '../data/content'
 import { scrollToTarget, startScroll, stopScroll, trapTab } from '../lib/scroll'
+import { RESUME, RESUME_NAME } from '../lib/resume'
 import { copyText, toast } from '../lib/toast'
 import './CommandPalette.css'
 
@@ -17,6 +18,7 @@ function buildActions() {
       run: async () => toast((await copyText(PROFILE.email)) ? 'Email copied to clipboard' : PROFILE.email),
     },
     { group: 'Contact', label: 'Write an email', hint: 'mailto', run: () => (window.location.href = `mailto:${PROFILE.email}`) },
+    { group: 'Contact', label: 'Download résumé', hint: 'PDF', run: () => Object.assign(document.createElement('a'), { href: RESUME, download: RESUME_NAME }).click() },
     { group: 'Contact', label: 'Open LinkedIn', hint: PROFILE.linkedinHandle, run: () => window.open(PROFILE.linkedin, '_blank', 'noopener') },
     { group: 'Contact', label: 'Open GitHub', hint: PROFILE.githubHandle, run: () => window.open(PROFILE.github, '_blank', 'noopener') },
   ]
