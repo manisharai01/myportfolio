@@ -132,7 +132,7 @@ export default function PhonePay() {
             ThemeExtension · {dark ? 'dark' : 'light'}
           </div>
           <p className="mono phone-side__note">
-            <span className="phone-side__flag">BBPS module · built, launch pending licence</span>
+            <span className="phone-side__flag">BBPS module · built, not launched yet</span>
             staging ⇄ prod flavours · release guard on
           </p>
         </div>

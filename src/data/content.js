@@ -76,11 +76,11 @@ export const WORK = [
     name: 'Andaman Tourism Platform',
     kicker: 'Ticketing, ferries & gates for an island chain',
     years: '2026',
-    status: 'Tender build — not awarded',
+    status: 'Full build — not launched',
     role: 'Backend lead — wrote 146 of 154 commits on the API, founded the production backend',
     headline: 'Tickets, ferries and gate scans for 19 islands — on one backbone.',
     summary:
-      'Built for a government tourism tender: a traveller app, an operator portal and gate scanners for museums, water sports, ferries and boat rides across the Andaman & Nicobar Islands. I wrote nearly the entire NestJS API and founded the production backend. We didn’t win the tender, so it never launched — but it was complete, tested and demo-ready.',
+      'A complete tourism platform: a traveller app, an operator portal and gate scanners for museums, water sports, ferries and boat rides across the Andaman & Nicobar Islands. I wrote nearly the entire NestJS API and founded the production backend. It never launched, but it was complete, tested and demo-ready.',
     highlights: [
       'Marine-operations engine: 19 islands, 34 crossings, per-jetty daily boat rosters with auto-generation, turnaround checks and all-or-nothing Excel import.',
       'Race-safe ticketing — HMAC-signed QR passes, single-statement gate admission so two scanners can never admit one ticket, Postgres advisory locks against touting.',
@@ -141,9 +141,9 @@ export const WORK = [
     role: 'Module owner in the Flutter app — bill payments, trading, loans, help desk',
     headline: 'Feature modules for a fintech app that’s live on both stores.',
     summary:
-      'TFM builds your financial picture from bank SMS, email alerts and statements. In its Flutter app I built the utility-payments module end to end — finished, but held back from launch by BBPS licensing — and the trading, loan-application and support modules: 471 commits across ~120 feature branches.',
+      'TFM builds your financial picture from bank SMS, email alerts and statements. In its Flutter app I built the utility-payments module end to end — finished, not launched yet — and the trading, loan-application and support modules: 471 commits across ~120 feature branches.',
     highlights: [
-      'Utility payments, built end to end (71% of the module): BBPS bills in 7 categories, prepaid & postpaid recharge with operator detection, credit-card bills, server-driven biller forms. Launch is pending a BBPS licence.',
+      'Utility payments, built end to end (71% of the module): BBPS bills in 7 categories, prepaid & postpaid recharge with operator detection, credit-card bills, server-driven biller forms.',
       'Two-step Razorpay flow — record, pay, then fulfil — so money never moves without a transaction on file.',
       'Trading: watchlists, stock analysis, buy/sell, and a performance widget with day and 52-week ranges.',
       'App-wide light/dark theming on a ThemeExtension across 138 files; staging/production flavours with per-env Firebase and a release guard.',
@@ -226,7 +226,7 @@ export const WORK = [
   },
 ]
 
-/** status: 'live' | 'internal' | 'shelved'  ·  href: where the live thing can be seen */
+/** status: 'live' | 'internal' | 'unlaunched'  ·  href: where the live thing can be seen */
 export const ALSO = [
   {
     name: 'TFM AI',
@@ -291,10 +291,10 @@ export const ALSO = [
   },
   {
     name: 'DEEP — Move',
-    what: 'Ferries, flights, eco-bikes, heli tours & cargo in one travel super-module — ~28K lines in five weeks before the product was shelved.',
+    what: 'Ferries, flights, eco-bikes, heli tours & cargo in one travel super-module — ~28K lines in five weeks.',
     stack: 'Expo · Reanimated · Google Maps',
     year: '2026',
-    status: 'shelved',
+    status: 'unlaunched',
   },
 ]
 

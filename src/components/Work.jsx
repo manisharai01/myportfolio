@@ -149,7 +149,7 @@ function WorkCard({ w, i, selfRef, nextRef }) {
   )
 }
 
-const STATUS = { live: 'Live', internal: 'Internal', shelved: 'Shelved' }
+const STATUS = { live: 'Live', internal: 'Internal', unlaunched: 'Not launched' }
 
 function More() {
   return (
@@ -198,7 +198,7 @@ export default function Work() {
         <SectionHead
           label="01 — Selected work"
           title={['Proof of', 'work']}
-          aside="Five systems I built or owned end to end — from apps live on both stores to a complete platform built for a government tender. The visuals are rebuilt in code to show how each one behaves."
+          aside="Five systems I built or owned end to end — from apps live on both stores to a complete island tourism platform. The visuals are rebuilt in code to show how each one behaves."
         />
       </div>
       <div className="work__stack container">
