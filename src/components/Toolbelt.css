@@ -1,5 +1,5 @@
 .toolbelt { background: var(--ink); overflow-x: clip; }
-.tb { border-top: 1px solid var(--line); }
+.tb { border-top: 1px solid var(--line); touch-action: pan-y pinch-zoom; } /* sideways belongs to the words, or a slide would go back a page */
 .tb__row {
   display: grid;
   grid-template-columns: 200px 1fr;
@@ -24,6 +24,7 @@
   border-radius: 8px;
   color: var(--bone);
   text-align: left;
+  -webkit-tap-highlight-color: transparent; /* the word itself answers */
 }
 .tb__name {
   display: inline-block;
@@ -69,6 +70,11 @@
 .tb__item[data-side='below'] .tb__where { bottom: auto; top: calc(100% + 6px); transform: translate(calc(-50% + var(--tip-dx, 0px)), -6px); }
 .tb__item[data-side='below'] .tb__where::after { top: auto; bottom: 100%; border-color: transparent transparent var(--bone); }
 .tb__item.is-on .tb__where { opacity: 1; transform: translate(calc(-50% + var(--tip-dx, 0px)), 0); }
+
+/* A finger that rests on a word opens it; it shouldn't select the text too. */
+@media (hover: none) {
+  .tb__items { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
 
 /* Phones have no room for a tooltip between the lines: the group's title turns into the answer. */
 @media (max-width: 760px) {
